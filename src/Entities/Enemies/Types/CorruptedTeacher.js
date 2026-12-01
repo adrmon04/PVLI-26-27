@@ -56,9 +56,9 @@ export default class CorruptedTeacher extends Enemy {
             else if (dir.x < 0) this.lastDirection = 'left';
 
             // Si ya está encima, se para (evita que tiemble al llegar)
-            if (dir.length() >= this.range) {
+            if (dir.length() >= this.range && !this.movementBlocked) {
                 dir.normalize();
-                this.body.setVelocity(dir.x * this.speed, dir.y * this.speed);
+                this.body.setVelocity(dir.x * this.speed * this.speedModifier, dir.y * this.speed * this.speedModifier);
                 if(!isHurt) this.play('corruptedTeacher_mov_' + this.lastDirection, true);
             }
             else {

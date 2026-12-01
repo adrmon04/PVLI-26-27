@@ -1,5 +1,9 @@
 import Trap from '../Trap.js';
 
+const DAMAGE_PER_SECOND = 1;
+const SHAKE_DURATION = 200; // Duración del efecto de sacudida en milisegundos
+const SHAKE_INTENSITY = 0.05; // Intensidad del efecto de sacudida
+
 /**
  * Cables sueltos: se puede pasar por encima, pero dañan al jugador
  * Mientras permanece sobre ellos.
@@ -12,11 +16,21 @@ export default class LooseCables extends Trap {
      * @param {number} y
      * @param {number} width
      * @param {number} height
-     * @param {number} damagePerSecond Daño por segundo mientras el jugador está encima.
      */
-    constructor(scene, x, y, width, height, damagePerSecond) {
+    constructor(scene, x, y, width, height) {
         super(scene, x, y, width, height);
         this.blocksMovement = false;
-        this.damagePerSecond = damagePerSecond;
+        this.damagePerSecond = DAMAGE_PER_SECOND;
+    }
+
+    onOverlap(e) {
+        if (!this.touched) {
+            super.onOverlap();
+            e.scene.cameras.main.shake(SHAKE_DURATION, SHAKE_INTENSITY);
+            this.touched = true;
+            this.scene.time.delayedCall(1000, () => {
+                this.touched = false;
+            });
+        }
     }
 }

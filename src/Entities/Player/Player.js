@@ -1,5 +1,20 @@
 import Entity from "../Entity.js";
 
+const MAX_HEALTH = 100;
+const DAMAGE = 100;
+const SPEED = 300;
+const ATTACK_SPEED = 1;
+const IMG_KEY = "player_right";
+const FRAME = 0;
+
+const BODY_WIDTH = 60;
+const BODY_HEIGHT = 30;
+const FEET_Y = 182;
+const HURTBOX_WIDTH = 32;
+const HURTBOX_HEIGHT = 50;
+
+const WEAPON_SLOT_COUNT = 2;
+
 /**
  * Clase que representa al jugador
  * Hereda de Entity
@@ -8,42 +23,31 @@ import Entity from "../Entity.js";
 export default class Player extends Entity {
 
     /**
-     * @param {number} health
-     * @param {number} maxHealth
-     * @param {number} damage
-     * @param {Scene} scene
+     * @param {Phaser.Scene} scene
      * @param {number} x
      * @param {number} y
-     * @param {number} speed
-     * @param {number} attackSpeed
-     * @param {string} imgKey
-     * @param {Weapon} weapon
-     * @param {number} shopDiscount
-     * @param {boolean} lucky
      */
-    constructor(maxHealth, damage, scene, x, y, speed, attackSpeed, imgKey, frame) {
+    constructor(scene, x, y) {
 
         // Llamamos al constructor de Entity
-        super(maxHealth, damage, scene, x, y, speed, attackSpeed, imgKey, frame);
+        super(MAX_HEALTH, DAMAGE, scene, x, y, SPEED, ATTACK_SPEED, IMG_KEY, FRAME);
 
         // Hitbox solo en los pies, para que en la vista 3/4 choque con la base de los muros
         // (medidas en píxeles del frame original de 192x192; el dibujo acaba en y = 182)
-        const bodyW = 60;
-        const bodyH = 30;
-        const feetY = 182;
-        this.body.setSize(bodyW, bodyH);
-        this.body.setOffset((this.width - bodyW) / 2, feetY - bodyH);
+        this.body.setSize(BODY_WIDTH, BODY_HEIGHT);
+        this.body.setOffset((this.width - BODY_WIDTH) / 2, FEET_Y - BODY_HEIGHT);
 
         // Caja de daño que cubre el dibujo (el dibujo mide unos 47x64 en pantalla)
-        this.createHurtbox(32, 50);
+        this.createHurtbox(HURTBOX_WIDTH, HURTBOX_HEIGHT);
 
         // Dos ranuras de arma, cada una puede tener cualquier arma. Solo ataca la activa
-        this.weapons = [null, null];
+        this.weapons = Array(WEAPON_SLOT_COUNT).fill(null);
         this.activeSlot = 0;
         this.gold = 0;
         this.shopDiscount = 0;
         this.lucky = false;
         this.lastDirection = "right";
+        
 
         // Creamos el objeto keys para saber cuando se han pulsado las teclas W, A, S y D
         this.keys = scene.input.keyboard.addKeys('W,A,S,D');
@@ -132,9 +136,9 @@ export default class Player extends Entity {
         const x = Number(this.keys.D.isDown) - Number(this.keys.A.isDown);
         const y = Number(this.keys.S.isDown) - Number(this.keys.W.isDown);
 
-        if (x !== 0 || y !== 0) {
-            this.body.setVelocity(x * this.speed, y * this.speed);
-            this.body.velocity.normalize().scale(this.speed);
+        if ((x !== 0 || y !== 0) && !this.movementBlocked) {
+            this.body.setVelocity(x * this.speed * this.speedModifier, y * this.speed * this.speedModifier);
+            this.body.velocity.normalize().scale(this.speed * this.speedModifier);
         }
         else {
             this.body.setVelocity(0, 0);
@@ -160,4 +164,6 @@ export default class Player extends Entity {
         console.log('Shop Discount: ' + this.shopDiscount);
         console.log('Lucky: ' + this.lucky);
     }
+
+    
 }

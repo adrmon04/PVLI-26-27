@@ -121,7 +121,7 @@ export default class Spambot extends Enemy {
 
             // Si el jugador se encuentra fuera de su alcance, el Spambot se acerca a él
             // En el caso contrario, se queda quieto
-            if (Phaser.Math.Distance.Between(from.x, from.y, target.x, target.y) > this.range) {
+            if (Phaser.Math.Distance.Between(from.x, from.y, target.x, target.y) > this.range && !this.movementBlocked) {
 
                 // Perseguimos al jugador de centro a centro de las hurtboxes (la parte media del dibujo)
                 const dir = new Phaser.Math.Vector2(target.x - from.x, target.y - from.y);
@@ -129,7 +129,7 @@ export default class Spambot extends Enemy {
                 // Normalizamos el vector para quedarnos solo con la dirección y lo multiplicamos por la velocidad
                 // Para que así se mueva el Spambot
                 dir.normalize();
-                this.body.setVelocity(dir.x * this.speed, dir.y * this.speed);
+                this.body.setVelocity(dir.x * this.speed * this.speedModifier, dir.y * this.speed * this.speedModifier);
             }
             else {
                 this.body.setVelocity(0, 0);

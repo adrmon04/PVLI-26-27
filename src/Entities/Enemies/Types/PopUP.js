@@ -93,9 +93,9 @@ export default class Popup extends Enemy {
                     const dir = new Phaser.Math.Vector2(target.x - from.x, target.y - from.y);
 
                     // Si ya está encima, se para (evita que tiemble al llegar)
-                    if (dir.length() >= 2) {
+                    if (dir.length() >= 2 && !this.movementBlocked) {
                         dir.normalize();
-                        this.body.setVelocity(dir.x * this.speed, dir.y * this.speed);
+                        this.body.setVelocity(dir.x * this.speed * this.speedModifier, dir.y * this.speed * this.speedModifier);
                     }
                     else {
                         this.body.setVelocity(0, 0);

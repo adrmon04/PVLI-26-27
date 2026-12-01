@@ -1,5 +1,8 @@
 import Trap from '../Trap.js';
 
+const SLOW_PERCENTAGE = 40;
+const SLOW_DURATION = 1;
+
 /**
  * Slows the player while they remain inside the affected area.
  * @extends Trap
@@ -11,10 +14,26 @@ export default class LagZone extends Trap {
      * @param {number} y
      * @param {number} width
      * @param {number} height
-     * @param {number} slowPercentage Value between 0 and 100.
      */
-    constructor(scene, x, y, width, height, slowPercentage) {
+    constructor(scene, x, y, width, height) {
         super(scene, x, y, width, height);
-        this.slowPercentage = slowPercentage;
+        this.slowPercentage = SLOW_PERCENTAGE;
+    }
+
+    onOverlap(e) {
+        if (!this.touched) {
+            super.onOverlap();
+            e.speedModifier = this.slowPercentage / 100;
+            this.scene.time.delayedCall(SLOW_DURATION * 1000, () => {
+                e.speedModifier = 1;
+                this.scene.time.delayedCall(1000, () => {
+                    this.touched = false;
+                });
+            });
+        }
+    }
+
+    preupdate(t, dt) {
+        super.preupdate(t, dt);
     }
 }

@@ -67,9 +67,9 @@ export default class Trojan extends Enemy {
             }
             else {
                 // Si ya está encima, se para (evita que tiemble al llegar)
-                if (dir.length() >= this.range) {
+                if (dir.length() >= this.range && !this.movementBlocked) {
                     dir.normalize();
-                    this.body.setVelocity(dir.x * this.speed, dir.y * this.speed);
+                    this.body.setVelocity(dir.x * this.speed * this.speedModifier, dir.y * this.speed * this.speedModifier);
                     if (!isHurt) this.play('trojan_walk', true);
                 }
                 else {

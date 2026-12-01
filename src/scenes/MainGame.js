@@ -193,7 +193,7 @@ export default class MainGame extends Phaser.Scene {
         });
 
         // Creamos el jugador en el centro del suelo de Sala1 y lo añadimos a la escena
-        this.player = new Player(100, 100, this, 976, 880, 300, 1, 'player_right', 0);
+        this.player = new Player(this, 976, 880);
 
         // Creamos enemigos
         this.enemies = [
@@ -738,11 +738,6 @@ export default class MainGame extends Phaser.Scene {
         }
 
         if (this.player && this.player.isDead) this.scene.start('DefeatMenu');
-
-        if (this.player && !this.statsLogged) {
-            this.statsLogged = true;
-            this.time.delayedCall(5000, () => this.player.showStats());
-        }
     }
 
     getInteractuableTarget(){
@@ -762,7 +757,7 @@ export default class MainGame extends Phaser.Scene {
                 item.x, item.y
             );
 
-            if(distance <= item.interactionRadius && distance < closestDistance) {
+            if (distance <= item.interactionRadius && distance < closestDistance) {
                 closest = item;
                 closestDistance = distance;
             }

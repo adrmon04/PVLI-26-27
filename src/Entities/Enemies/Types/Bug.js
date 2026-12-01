@@ -41,7 +41,7 @@ export default class Bug extends Enemy {
                 && this.anims.currentAnim.key === 'bug_hurt');
 
             // Si ya está encima, se para (evita que tiemble al llegar)
-            if (dir.length() >= this.range) {
+            if (dir.length() >= this.range && !this.movementBlocked) {
                 dir.normalize();
                 this.body.setVelocity(dir.x * this.speed, dir.y * this.speed);
                 if(!isHurt) this.play('bug_walk', true);

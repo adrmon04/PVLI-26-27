@@ -1,5 +1,7 @@
 import Trap from '../Trap.js';
 
+const IMMOBILIZATION_DURATION = 1;
+
 /**
  * Briefly immobilizes the player when triggered.
  * @extends Trap
@@ -11,10 +13,22 @@ export default class BlueScreen extends Trap {
      * @param {number} y
      * @param {number} width
      * @param {number} height
-     * @param {number} immobilizationDuration Duration in seconds.
      */
-    constructor(scene, x, y, width, height, immobilizationDuration) {
+    constructor(scene, x, y, width, height) {
         super(scene, x, y, width, height);
-        this.immobilizationDuration = immobilizationDuration;
+        this.immobilizationDuration = IMMOBILIZATION_DURATION;
+    }
+
+    onOverlap(e) {
+        if (!this.touched) {
+            super.onOverlap();
+            e.blockMovement();
+            this.scene.time.delayedCall(this.immobilizationDuration * 1000, () => {
+                e.unblockMovement();
+                this.scene.time.delayedCall(1000, () => {
+                    this.touched = false;
+                });
+            });
+        }
     }
 }

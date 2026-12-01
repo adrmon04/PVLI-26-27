@@ -34,22 +34,15 @@ import LooseCables from '../Entities/LevelElements/Obstacles/LooseCables.js';
  * @property {boolean} solid - El tile bloquea el paso (Walls y Door). En WallsFront solo chocan los wall_face
  * @property {string} hazard - Tipo de trampa: 'slow' → LagZone, 'immobilize' → BlueScreen,
  *                             'damage' → CorruptedFloor, 'cables' → LooseCables
- * @property {number} ralentizacion_pct - % de ralentización de LagZone
- * @property {number} inmovilizacion_s - Segundos de inmovilización de BlueScreen
- * (El daño de 'damage' y 'cables' se define en CORRUPTED_FLOOR_DPS y LOOSE_CABLES_DPS)
  */
 const TILESETS = [
     // [nombre en Tiled, key de la imagen, ruta]
-    ['faculty_tileset',   'tiles_sala',   'Assets/Tiles/tiledsets/faculty_tileset.png'],
-    ['faculty_hazards',   'tiles_hazard', 'Assets/Tiles/tiledsets/faculty_hazards_tileset.png'],
-    ['faculty_doors',     'tiles_doors',  'Assets/Tiles/tiledsets/faculty_doors.png'],
-    ['faculty_trap_bsod', 'tiles_bsod',   'Assets/Tiles/tiledsets/faculty_trap_bsod.png'],
-    ['faculty_trap_lag',  'tiles_lag',    'Assets/Tiles/tiledsets/faculty_trap_lag.png'],
+    ['faculty_tileset', 'tiles_sala', 'Assets/Tiles/tiledsets/faculty_tileset.png'],
+    ['faculty_hazards', 'tiles_hazard', 'Assets/Tiles/tiledsets/faculty_hazards_tileset.png'],
+    ['faculty_doors', 'tiles_doors', 'Assets/Tiles/tiledsets/faculty_doors.png'],
+    ['faculty_trap_bsod', 'tiles_bsod', 'Assets/Tiles/tiledsets/faculty_trap_bsod.png'],
+    ['faculty_trap_lag', 'tiles_lag', 'Assets/Tiles/tiledsets/faculty_trap_lag.png'],
 ];
-
-// Daño por segundo de las trampas de daño (se ajusta aquí, no en Tiled)
-const CORRUPTED_FLOOR_DPS = 1;
-const LOOSE_CABLES_DPS = 1;
 
 // Profundidad de los muros de abajo: por encima de las entidades (3-4) y por debajo del HUD (1000)
 const WALLS_FRONT_DEPTH = 10;
@@ -58,13 +51,13 @@ export default class Room {
 
     static preload(scene, key, jsonPath) {
         scene.load.tilemapTiledJSON(key, jsonPath);
-        for(const [, imgKey, path] of TILESETS) {
+        for (const [, imgKey, path] of TILESETS) {
             scene.load.image(imgKey, path);
         }
     }
 
     // Inicializa los datos de la instancia.
-    constructor(scene, key, x = 0, y = 0){
+    constructor(scene, key, x = 0, y = 0) {
         this.scene = scene;
         this.tileMap = scene.make.tilemap({ key });
 
@@ -106,32 +99,32 @@ export default class Room {
     }
 
     // Crea las trampas de la sala.
-    createTraps(){
+    createTraps() {
         const traps = [];
 
         this.traps.forEachTile((tile) => {
             const p = tile.properties;
 
             // Cada trampa tiene su sombre/tipo hazard (peligro)
-            if(p && p.hazard){
+            if (p && p.hazard) {
                 // Si es una trampa se crea el objeto
-                const x  = tile.getCenterX();
+                const x = tile.getCenterX();
                 const y = tile.getCenterY();
 
                 const s = this.tileMap.tileWidth;
 
-                switch(p.hazard){
+                switch (p.hazard) {
                     case 'slow':
-                        traps.push(new LagZone(this.scene, x, y, s, s, p.ralentizacion_pct));
+                        traps.push(new LagZone(this.scene, x, y, s, s));
                         break;
                     case 'immobilize':
-                        traps.push(new BlueScreen(this.scene, x, y, s, s, p.inmovilizacion_s));
+                        traps.push(new BlueScreen(this.scene, x, y, s, s));
                         break;
                     case 'damage':
-                        traps.push(new CorruptedFloor(this.scene, x, y, s, s, CORRUPTED_FLOOR_DPS));
+                        traps.push(new CorruptedFloor(this.scene, x, y, s, s));
                         break;
                     case 'cables':
-                        traps.push(new LooseCables(this.scene, x, y, s, s, LOOSE_CABLES_DPS));
+                        traps.push(new LooseCables(this.scene, x, y, s, s));
                         break;
                 }
             }
@@ -141,7 +134,7 @@ export default class Room {
     }
 
     // Conecta una entidad con el nivel.
-    addEntity(entity){
+    addEntity(entity) {
         this.scene.physics.add.collider(entity, this.walls);
         this.scene.physics.add.collider(entity, this.door);
         if (this.wallsFront) {
@@ -153,7 +146,7 @@ export default class Room {
             if (trap.onOverlap) {
                 trap.onOverlap(e);
             }
+            else trap.touched = false;
         });
     }
-
 }

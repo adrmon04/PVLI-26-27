@@ -13,7 +13,7 @@ const ART_HEIGHT = {
     'trojan': 146,         // altura del dibujo en las animaciones activas
     'spambot_left': 112,   // frame 144x130
     'spambot_right': 112,  // frame 144x130
-    'corruptedTeacher_left': 220,  // frame 285x324
+    'corruptedTeacher_left': 220, // frame 285x324
     'corruptedTeacher_right': 220 // frame 285x324
 };
 
@@ -63,6 +63,8 @@ export default class Entity extends Phaser.GameObjects.Sprite {
         this.speed = speed;
         this.attackSpeed = attackSpeed;
         this.isDead = false;
+        this.speedModifier = 1;
+        this.timer = 0;
 
         // Queremos que la entidad no se salga de los límites del mundo
         this.body.setCollideWorldBounds();
@@ -188,5 +190,21 @@ export default class Entity extends Phaser.GameObjects.Sprite {
         else {
             this.destroy();
         }
+    }
+
+    preupdate(t, dt) {
+        if (timer >= 1000) {
+            this.speedModifier = 1;
+            timer = 0;
+        }
+        else timer += dt;
+    }
+
+    blockMovement() {
+        this.movementBlocked = true;
+    }
+
+    unblockMovement() {
+        this.movementBlocked = false;
     }
 }
