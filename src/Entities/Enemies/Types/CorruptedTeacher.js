@@ -1,4 +1,13 @@
 import Enemy from '../Enemy.js';
+
+const MAX_HEALTH = 100,
+    DAMAGE = 20,
+    SPEED = 75,
+    SPRITESHEET_KEY = 'corruptedTeacher_right',
+    FRAME = 0,
+    RANGE = 30,
+    ATTACK_SPEED = 0.5;
+
 /**
  * Clase que representa al profesor corrupto
  * Hereda de la clase Enemy
@@ -7,25 +16,15 @@ import Enemy from '../Enemy.js';
 export default class CorruptedTeacher extends Enemy {
     /**
      * Constructor del enemigo Corrupted Teacher con sus parametros
-     * @param {number} health - Vida
-     * @param {number} damage - Daño que inflige al jugador
      * @param {Phaser.Scene} scene - Escena en la que aparece
-     * @param {number} x - Coordenada x que ocupa en la escena
-     * @param {number} y - Coordenada y que ocupa en la escena
-     * @param {number} speed - Velocidad de desplazamiento
-     * @param {number} attackSpeed - Velocidad de ataque
-     * @param {string} spritesheetKey - Nombre de la hoja de sprites
-     * @param {number} frame - Frame de la hoja de sprites que le representa cuando aparece en la escena
+     * @param {number} x - Coordenada x
+     * @param {number} y - Coordenada y
      * @param {Player} player - Referencia al jugador
-     * @param {number} range - Rango de ataque
      */
-    constructor(health, damage, scene, x, y, speed, spritesheetKey, frame, player, range, attackSpeed) {
-        super(health, damage, scene, x, y, speed, attackSpeed, spritesheetKey, frame, player);
+    constructor(scene, x, y, player) {
+        super(MAX_HEALTH, DAMAGE, scene, x, y, SPEED, ATTACK_SPEED, SPRITESHEET_KEY, FRAME, player);
 
-        this.range = range;
-
-        // Velocidad de ataque del profesor corrupto
-        this.attackSpeed = attackSpeed;
+        this.range = RANGE;
 
         // Dirección del movimiento
         this.lastDirection = 'right';

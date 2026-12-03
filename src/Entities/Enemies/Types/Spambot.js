@@ -3,6 +3,15 @@ import Enemy from '../Enemy.js';
 // Escala de dibujo de los proyectiles
 export const PROYECTILE_SCALE = 0.8;
 
+const MAX_HEALTH = 100,
+    DAMAGE = 20,
+    SPEED = 150,
+    SPRITESHEET_KEY = 'spambot_right',
+    FRAME = 0,
+    RANGE = 200,
+    PROYECTILE_SPEED = 150,
+    ATTACK_SPEED = 3;
+
 /**
  * Clase que representa al enemigo Spambot
  * Extiende la funcionalidad de la clase Enemy
@@ -10,30 +19,22 @@ export const PROYECTILE_SCALE = 0.8;
  */
 export default class Spambot extends Enemy {
     /**
-     * @param {number} health - Vida del Spambot (Valor bajo)
-     * @param {number} damage - Daño del Spambot (Valor bajo)
      * @param {Phaser.Scene} scene - Escena de aparición del Spambot
      * @param {number} x - Coordenada x de la posición del Spambot
      * @param {number} y - Coordenada y de la posición del Spambot
-     * @param {number} speed - Velocidad de movimiento del Spambot (Valor bajo)
-     * @param {string} imgKey - Nombre de la imagen que representa al Spambot
-     * @param {number} frame - Frame de la hoja de sprites que le representa cuando aparece en la escena
      * @param {Player} player - Referencia al jugador
-     * @param {number} range - Alcance del Spambot (Valor alto)
-     * @param {number} proyectileSpeed - Velocidad del proyectil del Spambot (Valor medio)
-     * @param {number} attackSpeed - Velocidad de ataque del Spambot (Valor alto)
      */
-    constructor(health, damage, scene, x, y, speed, imgKey, frame, player, range, proyectileSpeed, attackSpeed) {
+    constructor(scene, x, y, player) {
 
         // Llamada al constructor de la clase Enemy
-        super(health, damage, scene, x, y, speed, attackSpeed, imgKey, frame, player);
+        super(MAX_HEALTH, DAMAGE, scene, x, y, SPEED, ATTACK_SPEED, SPRITESHEET_KEY, FRAME, player);
 
         // Variable para gestionar los dos aspectos distintos del proyectil
         this.proyectileAspect = 0;
 
         // Establecemos la velocidad de su proyectil y su alcance/rango
-        this.proyectileSpeed = proyectileSpeed;
-        this.range = range;
+        this.proyectileSpeed = PROYECTILE_SPEED;
+        this.range = RANGE;
 
         // Creamos una variable para almacenar la última dirección de movimiento y la inicializamos a right
         this.lastDirection = 'right';

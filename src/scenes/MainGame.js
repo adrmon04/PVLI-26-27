@@ -197,11 +197,7 @@ export default class MainGame extends Phaser.Scene {
 
         // Creamos enemigos
         this.enemies = [
-            // New Popup(100, 20, this, this.player.x - 450, this.player.y, 150, 'pop-up', 0, this.player, 300, 100),
-            // New Bug(100, 20, this, this.player.x - 550, this.player.y, 150, 'bug', 0, this.player, 30, 10),
-            // New Trojan(100, 20, this, this.player.x - 650, this.player.y, 150, 'trojan', 0, this.player, 30, 150, 10),
-            new Spambot(100, 20, this, this.player.x + 200, this.player.y, 150, 'spambot_right', 0, this.player, 200, 150, 3),
-            // new CorruptedTeacher(100, 20, this, this.player.x + 400, this.player.y, 75, 'corruptedTeacher_right', 0, this.player, 30, 0.5)
+            new Spambot(this, this.player.x + 200, this.player.y, this.player),
         ];
 
         // Agregacion de entidades(esto se hara en el futuro con una funcion en level)

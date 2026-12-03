@@ -1,4 +1,14 @@
 import Enemy from "../Enemy.js";
+
+const MAX_HEALTH = 100,
+    DAMAGE = 20,
+    SPEED = 150,
+    SPRITESHEET_KEY = 'pop-up',
+    FRAME = 0,
+    ATTACK_SPEED = 1,
+    DETECTION_RANGE = 300,
+    EXPLOSION_RANGE = 100;
+
 /**
  * Clase que representa al enemigo Pop-up y que hereda de Enemy
  * @extends Enemy
@@ -6,30 +16,19 @@ import Enemy from "../Enemy.js";
 export default class Popup extends Enemy {
     /**
      * Constructor del enemigo Pop-up con sus parametros
-     * @param {number} health - Vida
-     * @param {number} damage - Daño de la explosión
      * @param {Phaser.Scene} scene - Escena en la que aparece
-     * @param {number} x - Coordenada x que ocupa en la escena
-     * @param {number} y - Coordenada y que ocupa en la escena
-     * @param {number} speed - Velocidad de desplazamiento
-     * @param {string} spritesheetKey - Nombre de la hoja de sprites
-     * @param {number} frame - Frame de la hoja de sprites que le representa cuando aparece en la escena
+     * @param {number} x - Coordenada x
+     * @param {number} y - Coordenada y
      * @param {Player} player - Referencia al jugador
-     * @param {number} detectionRange - Distancia de detección del jugador
-     * @param {number} explosionRange - Distancia a la que tiene que estar el jugador para que el Pop-Up inicie su explosión
      */
-    constructor(health, damage, scene, x, y, speed, spritesheetKey, frame, player, detectionRange, explosionRange) {
+    constructor(scene, x, y, player) {
 
-        /**
-         * Llamamos al constructor de Enemy
-         * Sin embargo, el valor de attackSpeed con el que la llamamos es 0
-         * Esto se debe a que el Pop-up no la llega a usar realmente
-         */
-        super(health, damage, scene, x, y, speed, 1, spritesheetKey, frame, player);
+        // Enemy requiere attackSpeed, aunque Pop-up no lo usa directamente.
+        super(MAX_HEALTH, DAMAGE, scene, x, y, SPEED, ATTACK_SPEED, SPRITESHEET_KEY, FRAME, player);
 
         // Fijamos la distancia de detección del jugador y la distancia de explosión
-        this.detectionRange = detectionRange;
-        this.explosionRange = explosionRange;
+        this.detectionRange = DETECTION_RANGE;
+        this.explosionRange = EXPLOSION_RANGE;
 
         // Variables booleanas para controlar el estado del Pop-up
         this.hidden = true;
