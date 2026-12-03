@@ -64,17 +64,17 @@ Una vez el jugador comienza la partida desde el menú, deberá avanzar sala por 
 
 ```mermaid
 flowchart TD
-    A[Entra en la siguiente sala] --> B["Combate<br/>Enemigos y obstáculos"]
-    A --> C["Puzle<br/>Problema informático"]
-    A --> D["Tienda / fuente<br/>Obligatoria cada 5 salas"]
-    B --> E[Derrota enemigos]
-    C --> F[Resuelve el puzzle]
-    D --> G["Recupera vida<br/>y compra objetos"]
-    E --> H["Obtiene recompensa<br/>Arma nueva o mejora"]
-    F --> H
-    G --> A
-    H -- "tras varios ciclos" --> I["Sala del jefe final<br/>Tras 3 ciclos de salas"]
-    H --> A
+    A["Empieza un nivel<br/>Sala de inicio"] --> B["Entra en una sala<br/>adyacente"]
+    B --> C["Combate<br/>Enemigos y obstáculos"]
+    B --> D["Puzle<br/>Problema informático"]
+    C --> E[Derrota enemigos]
+    D --> F[Resuelve el puzzle]
+    E --> G["Obtiene recompensa<br/>Arma nueva o mejora"]
+    F --> G
+    G -- "quedan salas" --> B
+    G -- "nivel completado" --> H["Tienda / fuente<br/>Recupera vida y compra objetos"]
+    H -- "siguiente nivel" --> A
+    H -- "tras 3 niveles" --> I[Jefe final]
     I --> J[Fin de la partida]
 ```
 
@@ -149,7 +149,7 @@ El sistema de mejoras consiste en la obtención de las mismas al completar una s
 
 ### Vida
 
-El jugador tiene una estadística de vida máxima la cual puede ser aumentada mediante las mejoras de vida. Si el personaje recibe un ataque de un enemigo, pierde la cantidad de vida equivalente al ataque de dicho enemigo. Si la vida del jugador llega a 0, es derrotado y la partida acaba. Por otra parte, el jugador puede recuperar vida en las salas de recuperación, donde también se encuentra la tienda.
+El jugador tiene una estadística de vida máxima la cual puede ser aumentada mediante las mejoras de vida. Si el personaje recibe un ataque de un enemigo, pierde la cantidad de vida equivalente al ataque de dicho enemigo. Si la vida del jugador llega a 0, es derrotado y la partida acaba. Por otra parte, el jugador puede recuperar vida en la fuente de la tienda, a la que llega al completar cada nivel.
 
 ### Combate
 
@@ -157,11 +157,18 @@ En el combate con los enemigos, el jugador ataca con sus armas apuntando con el 
 
 ### Tienda
 
-En la tienda el jugador puede comprar armas y mejoras mediante el pago de una cierta cantidad de oro. Dicho oro se obtiene al derrotar enemigos en la sala de combate y la cantidad de oro recogida se puede llegar a ver modificada por la mejora "Suerte". Hay 3 opciones posibles distribuidas entre todas las armas y mejoras disponibles en el juego. Se aplica el descuento adecuado en caso de poseer la mejora correspondiente.
+La tienda es un escenario aparte, fuera del mapa de salas, al que el jugador llega al completar cada nivel. En ella hay también una fuente de recuperación de vida. En la tienda el jugador puede comprar armas y mejoras mediante el pago de una cierta cantidad de oro. Dicho oro se obtiene al derrotar enemigos en la sala de combate y la cantidad de oro recogida se puede llegar a ver modificada por la mejora "Suerte". Hay 3 opciones posibles distribuidas entre todas las armas y mejoras disponibles en el juego. Se aplica el descuento adecuado en caso de poseer la mejora correspondiente.
 
 ### Sistema de salas
 
-Cada vez que el jugador se adentra en una sala, esta se escoge aleatoriamente, ya sea de puzle o de combate. Sin embargo, cada 5 salas comunes (combate/puzle) la siguiente sala es una de tienda y recuperación de vida obligatoriamente. Como mínimo habrá 1 sala de puzle entre esas 5. Después de repetir este ciclo 3 veces, el jugador entra en la sala del jefe final.
+Cada nivel es un mapa distinto formado por salas conectadas mediante puentes, que se genera de forma procedural al empezarlo:
+
+- **Salas:** hay una sala de inicio, sin enemigos ni obstáculos, y entre 5 y 7 salas más. Al menos una de ellas es de puzle y el resto son de combate, elegidas al azar.
+- **Puentes:** cada sala se une con todas sus salas adyacentes (arriba, abajo, izquierda y derecha), por lo que puede tener entre 1 y 4 puentes. Siempre se puede llegar a todas las salas del nivel.
+- **Puertas:** las salas están cerradas y las puertas se encuentran en los extremos de los puentes. Los puentes de la sala de inicio están abiertos desde el principio. Al comenzar el combate en una sala se cierran sus puertas, y se abren cuando el jugador la completa, dando acceso a las salas adyacentes.
+- **Oleadas:** los enemigos de una sala de combate aparecen cuando el jugador se adentra en ella. Algunas salas tienen más de una oleada. La sala se completa al derrotar a todos los enemigos de todas sus oleadas.
+
+Al completar un nivel el jugador pasa a la tienda, y después al siguiente nivel. Tras 3 niveles se enfrenta al jefe final. Tanto la tienda como el jefe final son escenarios aparte y no forman parte del mapa de salas.
 
 ![Sala clase](<imagenes GDD/salas/Sala clase.png>)
 ![Sala lag](<imagenes GDD/salas/Sala lag.png>)
@@ -281,9 +288,17 @@ Los obstáculos son elementos del entorno de cada sala que condicionan el movimi
 
 ### 5.4 Niveles
 
-El juego se estructura en salas conectadas entre sí, agrupadas por zonas temáticas correspondientes a distintas áreas de la facultad (aulas, laboratorios, biblioteca, sala de servidores...), a modo de bloques progresivos de dificultad creciente. Cada bloque culmina en una sala de mayor desafío antes de dar paso al siguiente.
+El juego se estructura en niveles formados por salas conectadas entre sí mediante puentes, agrupados por zonas temáticas correspondientes a distintas áreas de la facultad (aulas, laboratorios, biblioteca, sala de servidores...), con una dificultad creciente de un nivel al siguiente.
 
-En el transcurso del juego habrá un total de 3 ciclos de salas con 5 salas en cada ciclo, mínimo 1 de estas 5 será un puzle y además la última sala es obligatoriamente una de tienda y recuperación de vida. Después de estos 3 ciclos se enfrentará el jugador al jefe final.
+En el transcurso del juego habrá un total de 3 niveles. Cada uno tiene una sala de inicio y entre 5 y 7 salas más, de las que al menos 1 será de puzle. Al completar cada nivel se accede a la tienda, donde el jugador puede recuperar vida. Después de los 3 niveles se enfrentará el jugador al jefe final.
+
+El mapa de cada nivel se genera en tres pasos sobre una matriz, partiendo de la sala de inicio en el centro:
+
+1. Se crea la matriz vacía, con espacio para una rejilla de 9x9 salas.
+2. Se colocan las salas una a una, cada una junto a una sala ya colocada, elegida al azar.
+3. Se coloca un puente entre cada par de salas adyacentes.
+
+Todas las salas miden 25x25 tiles de 32x32 píxeles.
 
 El tamaño del jugador es de 2 unidades y cada unidad es de 64x64 pixeles.
 
@@ -293,7 +308,7 @@ El tamaño del jugador es de 2 unidades y cada unidad es de 64x64 pixeles.
 
 ### 6.1 Cámara
 
-Cámara ortográfica que sigue al jugador en todo momento. De esta forma, pese a que abarca bastante espacio, sigue sin ser suficiente como para que el jugador sea completamente consciente de todos los elementos presentes en la escena. Al superar un ciclo, la cámara realiza una transición para así evitar la sensación de brusquedad.
+Cámara ortográfica que sigue al jugador en todo momento. De esta forma, pese a que abarca bastante espacio, sigue sin ser suficiente como para que el jugador sea completamente consciente de todos los elementos presentes en la escena. Al superar un nivel, la cámara realiza una transición para así evitar la sensación de brusquedad.
 
 ### 6.2 HUD
 
@@ -347,11 +362,11 @@ Todos los menús mantienen la estética de terminal/sistema operativo corrupto: 
 
 > *[Boceto: viales de vida arriba a la izquierda, iconos de espada y pistola abajo a la izquierda, e icono de oro con botón "Mejoras" abajo a la derecha.]*
 
-**Menú de tienda:** Se abre al entrar en una sala de tienda, deteniendo el desplazamiento libre del personaje mientras permanece activa. Muestra la cantidad de oro disponible y presenta tres opciones de compra de mejoras de armas y tres de mejoras, disponibles junto con sus precios, permitiendo al jugador confirmar o cancelar cada adquisición individualmente. La pantalla no bloquea el acceso a la fuente de recuperación de vida de la misma sala, y se cierra automáticamente al abandonar la zona de la tienda o al salir de la sala.
+**Menú de tienda:** Se abre en el escenario de la tienda, deteniendo el desplazamiento libre del personaje mientras permanece activa. Muestra la cantidad de oro disponible y presenta tres opciones de compra de mejoras de armas y tres de mejoras, disponibles junto con sus precios, permitiendo al jugador confirmar o cancelar cada adquisición individualmente. La pantalla no bloquea el acceso a la fuente de recuperación de vida, y se cierra automáticamente al abandonar la zona de la tienda o al pasar al siguiente nivel.
 
 > *[Boceto: marco con título "TIENDA", contador "MONEDAS", una fila de tres ranuras ARMA 1–3 y otra de tres ranuras MEJORA 1–3.]*
 
-**HUD puzle:** Se abre al interactuar con la terminal de una sala de puzzle (tecla E), sustituyendo temporalmente la vista de la sala. Presenta el problema informático propuesto, junto con las opciones. Al completarlo con éxito, el jugador obtiene un arma al azar y la pantalla se cierra, abriéndose la puerta de salida de la sala.
+**HUD puzle:** Se abre al interactuar con la terminal de una sala de puzzle (tecla E), sustituyendo temporalmente la vista de la sala. Presenta el problema informático propuesto, junto con las opciones. Al completarlo con éxito, el jugador obtiene un arma al azar y la pantalla se cierra, abriéndose las puertas de la sala.
 
 > *[Boceto: recuadro "PROBLEMA" arriba y, debajo, botones OPCIÓN 1, OPCIÓN 2, OPCIÓN 3 y "…".]*
 
@@ -361,13 +376,13 @@ Todos los menús mantienen la estética de terminal/sistema operativo corrupto: 
 
 Un ejemplo de experiencia de juego sería el siguiente:
 
-El jugador inicia la partida, apareciendo en una sala inicial con dos armas diferentes: una cuerpo a cuerpo y otra a distancia. Sin ningún desafío al que enfrentarse, avanza a la siguiente sala.
+El jugador inicia la partida, apareciendo en una sala inicial con dos armas diferentes: una cuerpo a cuerpo y otra a distancia. Sin ningún desafío al que enfrentarse, cruza uno de los puentes que la conectan con las salas adyacentes.
 
-El jugador accede a la siguiente sala en la que se encuentra a una serie de enemigos que tratan de acabar con él. Esta, así mismo, cuenta con una serie de obstáculos que el jugador sortea mientras lucha contra los enemigos y los derrota poco a poco usando sus armas. El jugador recibe daño en el proceso, ya sea al entrar en contacto con un enemigo cuerpo a cuerpo o con el proyectil de uno a distancia. Una vez ha derrotado a todos, el jugador escoge una de entre tres mejoras que se le ofrecen, la que más le conviene, y avanza a la siguiente sala.
+Al adentrarse en la sala se cierran las puertas y el jugador se encuentra a una serie de enemigos que tratan de acabar con él. Esta, así mismo, cuenta con una serie de obstáculos que el jugador sortea mientras lucha contra los enemigos y los derrota poco a poco usando sus armas. El jugador recibe daño en el proceso, ya sea al entrar en contacto con un enemigo cuerpo a cuerpo o con el proyectil de uno a distancia. Una vez ha derrotado a todos, el jugador escoge una de entre tres mejoras que se le ofrecen, la que más le conviene, se abren las puertas y elige por qué puente continuar.
 
 En dicha sala, el proceso se repite (derrota a los enemigos, sufre un poco de daño y obtiene una mejora. La siguiente sala, sin embargo, le lleva a una sala con un puzzle de programación que el jugador supera para obtener un arma al azar.
 
-Así el jugador avanza de sala en sala (algunas de combate y otras de puzzles) hasta llegar a una sala con una fuente que le recupera la vida perdida y una tienda que le permite comprar ciertas mejoras y niveles de arma. Este ciclo se repite varias veces hasta que finalmente llega al enfrentamiento final. En todo el recorrido el jugador ha obtenido varias mejoras y armas que le hacen avanzar con seguridad. Así, el enfrentamiento empieza y el jugador hace uso de todo lo aprendido en el recorrido: usa sus armas de forma estratégica, evita los obstáculos y analiza los patrones del jefe para evitar en la medida de lo posible sus ataques, modificando su plan de ataque repetidas veces. Así, de manera estratégica, logra derrotar al jefe final y acabar la partida victorioso.
+Así el jugador avanza de sala en sala (algunas de combate y otras de puzzles) hasta completar el nivel. Entonces llega a la tienda, donde una fuente le recupera la vida perdida y puede comprar ciertas mejoras y niveles de arma. Este proceso se repite en los 3 niveles, cada uno con un mapa distinto, hasta que finalmente llega al enfrentamiento final. En todo el recorrido el jugador ha obtenido varias mejoras y armas que le hacen avanzar con seguridad. Así, el enfrentamiento empieza y el jugador hace uso de todo lo aprendido en el recorrido: usa sus armas de forma estratégica, evita los obstáculos y analiza los patrones del jefe para evitar en la medida de lo posible sus ataques, modificando su plan de ataque repetidas veces. Así, de manera estratégica, logra derrotar al jefe final y acabar la partida victorioso.
 
 ---
 
