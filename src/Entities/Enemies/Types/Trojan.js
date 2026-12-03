@@ -1,28 +1,28 @@
 import Enemy from '../Enemy.js';
 
+const MAX_HEALTH = 100,
+    DAMAGE = 20,
+    SPEED = 150,
+    SPRITESHEET_KEY = 'trojan',
+    FRAME = 0,
+    RANGE = 30,
+    DETECTION_RANGE = 150,
+    ATTACK_SPEED = 10;
+
 export default class Trojan extends Enemy {
     /**
-     * Constructor del enemigo Trojan con sus parametros
-     * @param {number} health - Vida
-     * @param {number} damage - Daño que inflige al jugador
      * @param {Phaser.Scene} scene - Escena en la que aparece
-     * @param {number} x - Coordenada x que ocupa en la escena
-     * @param {number} y - Coordenada y que ocupa en la escena
-     * @param {number} speed - Velocidad de desplazamiento
-     * @param {number} attackSpeed - Velocidad de ataque
-     * @param {number} range - Rango de ataque
-     * @param {number} detectionRange - Distancia de detección del jugador
-     * @param {string} spritesheetKey - Nombre de la hoja de sprites
-     * @param {number} frame - Frame de la hoja de sprites que le representa cuando aparece en la escena
+     * @param {number} x - Coordenada x
+     * @param {number} y - Coordenada y
      * @param {Player} player - Referencia al jugador
      */
-    constructor(health, damage, scene, x, y, speed, spritesheetKey, frame, player, range, detectionRange, attackSpeed) {
-        super(health, damage, scene, x, y, speed, attackSpeed, spritesheetKey, frame, player);
+    constructor(scene, x, y, player) {
+        super(MAX_HEALTH, DAMAGE, scene, x, y, SPEED, ATTACK_SPEED, SPRITESHEET_KEY, FRAME, player);
 
         this.hidden = true;
         this.appearing = false;
-        this.range = range;
-        this.detectionRange = detectionRange;
+        this.range = RANGE;
+        this.detectionRange = DETECTION_RANGE;
 
         this.on('animationcomplete', (anim) => {
             if (anim.key === 'trojan_appear') {

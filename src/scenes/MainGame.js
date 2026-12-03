@@ -701,19 +701,19 @@ export default class MainGame extends Phaser.Scene {
     }
 
     // Crea un enemigo a partir del nombre que tiene en Tiled (propiedad enemy de los EnemySpawn).
-    // Los números son los que se usaban antes en create()
+    // Cada enemigo tiene sus valores (vida, daño, velocidad...) como constantes en su propia clase
     createEnemy(name, x, y) {
         switch (name) {
             case 'Popup':
-                return new Popup(100, 20, this, x, y, 150, 'pop-up', 0, this.player, 300, 100);
+                return new Popup(this, x, y, this.player);
             case 'Bug':
-                return new Bug(100, 20, this, x, y, 150, 'bug', 0, this.player, 30, 10);
+                return new Bug(this, x, y, this.player);
             case 'Trojan':
-                return new Trojan(100, 20, this, x, y, 150, 'trojan', 0, this.player, 30, 150, 10);
+                return new Trojan(this, x, y, this.player);
             case 'Spambot':
-                return new Spambot(100, 20, this, x, y, 150, 'spambot_right', 0, this.player, 200, 150, 3);
+                return new Spambot(this, x, y, this.player);
             case 'CorruptedTeacher':
-                return new CorruptedTeacher(100, 20, this, x, y, 75, 'corruptedTeacher_right', 0, this.player, 30, 0.5);
+                return new CorruptedTeacher(this, x, y, this.player);
         }
         console.error('Enemigo desconocido en Tiled:', name);
         return null;
