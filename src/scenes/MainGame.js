@@ -172,6 +172,12 @@ export default class MainGame extends Phaser.Scene {
                 frameHeight: 1000
             });
         });
+
+        // Efecto de aparición de los enemigos de la oleada 2 (12 frames de 96x96)
+        this.load.spritesheet('spawn_effect', 'Assets/images/effects/spawn_effect.png', {
+            frameWidth: 96,
+            frameHeight: 96
+        });
     }
 
     // Create - método de las escenas que se llama una vez la escena está instanciada
@@ -223,6 +229,13 @@ export default class MainGame extends Phaser.Scene {
             }
             else {
                 this.weapons.push(new MechanicalKeyboard(this, spawn.x, spawn.y));
+            }
+        }
+
+        // Las balas de las armas de distancia se destruyen al chocar con muros y puertas
+        for (const weapon of this.weapons) {
+            if (weapon instanceof LongRangeWeapon) {
+                this.level.addProjectiles(weapon.proyectiles);
             }
         }
 
@@ -685,10 +698,30 @@ export default class MainGame extends Phaser.Scene {
             frameRate: 6,
             repeat: -1
         });
+
+        // ------------------------------------ANIMACIÓN APARICIÓN ENEMIGOS-----------------------------------------
+        this.anims.create({
+            key: 'spawn_effect',
+            frames: this.anims.generateFrameNumbers('spawn_effect', { start: 0, end: 11 }),
+            frameRate: 14,      // 12 fotogramas a 14 por segundo: algo menos de 1 segundo
+            repeat: 0           // Una sola vez
+        });
+
+        // Primera oleada de cada sala, congelada hasta que entre el jugador.
+        // Va al final porque los enemigos usan las animaciones creadas justo arriba
+        this.level.spawnFirstWaves((name, x, y) => this.spawnEnemy(name, x, y));
     }
 
+        
     // Actualiza la escena en cada frame.
     update() {
+        // Si el jugador ha muerto ya está destruido (sin body): se cambia de escena
+        // y no se actualiza nada más, porque las salas usarían su body
+        if (this.player && this.player.isDead) {
+            this.scene.start('DefeatMenu');
+            return;
+        }
+
         if (this.hud && this.player) {
             const target = this.getInteractuableTarget();
             this.hud.update(this.player, target);
@@ -696,8 +729,6 @@ export default class MainGame extends Phaser.Scene {
 
         // Las salas lanzan sus oleadas y abren o cierran sus puentes
         this.level.update(this.player, (name, x, y) => this.spawnEnemy(name, x, y));
-
-        if (this.player && this.player.isDead) this.scene.start('DefeatMenu');
     }
 
     // Crea un enemigo a partir del nombre que tiene en Tiled (propiedad enemy de los EnemySpawn).
@@ -731,7 +762,7 @@ export default class MainGame extends Phaser.Scene {
 
         // 1) Daño del enemigo al jugador al tocarlo
         this.physics.add.overlap(enemy.hurtbox, this.player.hurtbox, (enemyBox, playerBox) => {
-            if (enemyBox.owner.canAttack()) {
+            if (enemyBox.owner.active && enemyBox.owner.canAttack()) {
                 playerBox.owner.takeDamage(enemyBox.owner.damage);
             }
         });

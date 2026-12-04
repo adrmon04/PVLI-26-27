@@ -112,11 +112,19 @@ export default class Room {
         // Rectangulo que va a ocupar la sala en el nivel, teneindo en cuenta que va a haber mas de una sala
         this.bounds = new Phaser.Geom.Rectangle(x, y, this.tileMap.widthInPixels, this.tileMap.heightInPixels);
 
-        // Combate de la sala
-        this.bridges = [];                      // Puentes de la sala: los rellena Level
-        this.waves = this.readWaves();          // Oleadas de la capa Enemies
-        this.alive = 0;                         // Enemigos vivos
-        this.cleared = this.waves.length == 0; //Verificar si hay oleadas
+            // Combate de la sala
+        this.bridges = [];   // Puentes de la sala: los rellena Level
+        this.readEnemies();  // Crea this.zones (entrada) y this.waves (oleadas 1 y 2)
+        this.alive = 0;      // Enemigos vivos de la oleada actual
+        this.sleeping = [];  // Enemigos de la oleada 1 esperando al jugador
+
+        // Una sala sin enemigos (inicio, puzle) ya está limpia
+        if (this.waves[0].length === 0 && this.waves[1].length === 0) {
+            this.state = 'cleared';
+        }
+        else {
+            this.state = 'waiting';
+        }
     }
 
     // Crea las trampas de la sala.
@@ -172,6 +180,49 @@ export default class Room {
         });
     }
 
+    // Hace que los proyectiles de un grupo se destruyan al chocar con los muros de la sala.
+    // Devuelve los colliders creados
+    addProjectiles(group) {
+        const colliders = [];
+
+        const layers = [this.walls, this.door];
+        if (this.wallsFront) {
+            layers.push(this.wallsFront);
+        }
+
+        for (const layer of layers) {
+            const collider = this.scene.physics.add.collider(group, layer, (proyectile) => {
+                proyectile.destroy();
+            });
+            colliders.push(collider);
+        }
+
+        return colliders;
+    }
+
+    // Si el enemigo dispara, sus proyectiles chocan con los muros de esta sala y con los
+    // muros y puertas de sus puentes (las puertas están en los puentes, no en la sala).
+    // Al morir se borran los colliders, porque su grupo de proyectiles ya no existe
+    addEnemyProjectiles(enemy) {
+        if (!enemy.proyectiles) {
+            return;
+        }
+
+        const colliders = this.addProjectiles(enemy.proyectiles);
+
+        for (const bridge of this.bridges) {
+            for (const collider of bridge.addProjectiles(enemy.proyectiles)) {
+                colliders.push(collider);
+            }
+        }
+
+        enemy.once('destroy', () => {
+            for (const collider of colliders) {
+                collider.destroy();
+            }
+        });
+    }
+
     // Quita los tiles de la sala que quedan debajo del puente, exepcto el suelo
     tileRemove(rect){
         for(const layer of [this.walls, this.wallsFront, this.door, this.decor, this.traps]){
@@ -213,95 +264,147 @@ export default class Room {
         return result;
     }
 
-    // Agrupa los objetos de la capa Enemies por oleada (propiedad trigger).
-    // Cada oleada tiene sus zonas de activación, los enemigos que salen y si ya ha empezado
-    readWaves(){
-        const waves = new Map();   // número de oleada -> oleada
+    // Lee la capa Enemies: los Trigger son la entrada de la sala
+    // y los EnemySpawn se reparten por su propiedad wave (1 o 2)
+    readEnemies(){
+        this.zones = [];
+        this.waves = [[], []];
 
-        for(const object of this.readObjects('Enemies')){
-            // La primera vez que aparece un número de oleada, se crea
-            if(!waves.has(object.trigger)){
-                waves.set(object.trigger, { zones: [], spawns: [], started: false });
-            }
-            const wave = waves.get(object.trigger);
-
+        for (const object of this.readObjects('Enemies')){
             if(object.type === 'Trigger'){
-                // Zona rectangular: al entrar el jugador sale la oleada
-                const zone = new Phaser.Geom.Rectangle(object.x, object.y, object.width, object.height);
-                wave.zones.push(zone);
-            }
-            else{
-                // EnemySpawn: punto donde aparece un enemigo
-                wave.spawns.push(object);
+                const zone  = new Phaser.Geom.Rectangle(object.x, object.y, object.width, object.height);
+                this.zones.push(zone);
+            }else if(object.type === 'EnemySpawn') {
+                // wave vale 1 o 2, pero los arrays empiezan en 0 por eso se le resta 1
+                this.waves[object.wave -1].push(object);
             }
         }
-
-        return [...waves.values()];
     }
 
-    // Ciclo de la sala, se llama en cada frame desde Level.
-    // spawnEnemy(nombre, x, y) es una función de MainGame que crea el enemigo y lo devuelve
-    update(player, spawnEnemy){
-        // Una sala limpia ya no hace nada
-        if(this.cleared){
-            return;
+    spawnWave(number, spawnEnemy){
+        const created = [];
+
+        for(const spawn of this.waves[number -1]){
+            const enemy = spawnEnemy(spawn.enemy, spawn.x, spawn.y);
+            this.addEntity(enemy);
+            this.addEnemyProjectiles(enemy);
+            this.alive++;
+
+            // Cuando el enemigo muere, se desceunta
+            enemy.once('destroy', () => {
+                this.alive--;
+            })
+
+            created.push(enemy);
         }
 
-        // 1) Se lanzan las oleadas cuyas zonas pisa el jugador
-        for(const wave of this.waves){
-            if(wave.started){
-                continue;
-            }
+        return created;
+    }
 
-            // ¿Está el jugador dentro de alguna zona de esta oleada?
-            let playerInside = false;
-            for(const zone of wave.zones){
-                if(zone.contains(player.x, player.y)){
-                    playerInside = true;
-                }
-            }
-            if(!playerInside){
-                continue;
-            }
+    // Crea la oleada 1 que estara congelada antes de entrar a la sala
+    // Esta la llama Level al empezar el nivel
+    spawnFirstWave(spawnEnemy){
+        this.sleeping = this.spawnWave(1, spawnEnemy);
+        
+        for(const enemy of this.sleeping){
+            enemy.setActive(false);
+        }
+    }
 
-            wave.started = true;
+    // Reproduce el efecto de aparición en (x, y) y llama a onAppear en el fotograma 5,
+    // cuando el haz ya tapa el sitio donde va a estar el enemigo
+    playSpawnEffect(x, y, onAppear) {
+        const effect = this.scene.add.sprite(x, y, 'spawn_effect');
 
-            // Se cierran los puentes para que el jugador no pueda salir
-            for(const bridge of this.bridges){
-                bridge.close();
+        effect.setOrigin(0.5, 80/ 96);
+
+        // Por encima de los enemigos (3) y por debajo de los muros de abajo (10)
+        effect.setDepth(5);
+
+        let appeared = false;
+
+        effect.on('animationupdate', (animation, frame) => {
+            if(!appeared && frame.textureFrame === 5){
+                appeared = true;
+                onAppear();
             }
+        })
 
-            // Se crean los enemigos de la oleada y se cuentan
-            for(const spawn of wave.spawns){
+        effect.once('animationcomplete', () => {
+            effect.destroy();
+        });
+
+        effect.play('spawn_effect');
+    }
+
+    //Creador de la oleada 2 donde los enemigos salen con el efecto de aparicion
+    spawnSecondWave(spawnEnemy){
+        for(const spawn of this.waves[1]){
+            // Se cuenta YA, antes de que exista. Si no, mientras dura el efecto alive valdría 0
+            // y update() daría la sala por limpia sin haber luchado
+            this.alive++;
+
+            this.playSpawnEffect(spawn.x, spawn.y, () => {
                 const enemy = spawnEnemy(spawn.enemy, spawn.x, spawn.y);
-                this.addEntity(enemy);
-                this.alive++;
+                this.addEntity(enemy)
+                this.addEnemyProjectiles(enemy);
 
-                // Cuando el enemigo muere (se destruye), se descuenta
                 enemy.once('destroy', () => {
                     this.alive--;
                 });
+            });
+        }
+    }
+
+    // Detectar a travez del trigger si el jugador esta en la sala
+    isPlayerInside(player){
+        const body = player.body;
+        const feet = new Phaser.Geom.Rectangle(body.x, body.y, body.width, body.height);
+
+        for(const zone of this.zones){
+            if(Phaser.Geom.Rectangle.ContainsRect(zone, feet)){
+                return true;
             }
         }
 
-        // 2) ¿Han salido todas las oleadas?
-        let allStarted = true;
-        for(const wave of this.waves){
-            if(!wave.started){
-                allStarted = false;
+        return false;
+    }
+
+     // Ciclo de la sala. Se llama en cada frame desde Level.
+    // spawnEnemy(nombre, x, y) es la función de MainGame que crea un enemigo y lo devuelve
+    update(player, spawnEnemy) {
+        if (this.state === 'waiting') {
+            // El jugador entra: se cierran las puertas y se despierta la oleada 1
+            if (this.isPlayerInside(player)) {
+                for (const bridge of this.bridges) {
+                    bridge.close();
+                }
+                for (const enemy of this.sleeping) {
+                    enemy.setActive(true);
+                }
+                this.sleeping = [];
+                this.state = 'wave1';
             }
         }
-
-        // 3) Si han salido todas y no queda ningún enemigo vivo, la sala está limpia
-        if(allStarted && this.alive === 0){
-            this.cleared = true;
-
-            for(const bridge of this.bridges){
-                bridge.open();
+        else if (this.state === 'wave1') {
+            // Sin enemigos de la oleada 1: sale la oleada 2, con su efecto (apartado 3.5)
+            if (this.alive === 0) {
+                this.spawnSecondWave(spawnEnemy);
+                this.state = 'wave2';
             }
-
-            // Aviso para quien lo necesite (HUD, mejoras...)
-            this.scene.events.emit('roomCleared', this);
         }
+        else if (this.state === 'wave2') {
+            // Sin enemigos de la oleada 2: la sala queda limpia
+            if (this.alive === 0) {
+                for (const bridge of this.bridges) {
+                    bridge.open();
+                }
+                this.state = 'cleared';
+
+                // Aviso para quien lo necesite (HUD, mejoras, fin del nivel...)
+                this.scene.events.emit('roomCleared', this);
+            }
+        }
+        // 'cleared': no hay nada que hacer
     }
 }

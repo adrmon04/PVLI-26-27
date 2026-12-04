@@ -176,6 +176,12 @@ export default class Level {
         scene.physics.world.setBounds(this.bounds.x, this.bounds.y, this.bounds.width, this.bounds.height);
     }
 
+    spawnFirstWaves(spawnEnemy){
+        for(const room of this.rooms){
+            room.spawnFirstWave(spawnEnemy);
+        }
+    }
+
     // Conecta una entidad con todo el nivel (para el jugador).
     // Los enemigos solo se conectan con su sala, desde Room.update
     addEntity(entity) {
@@ -187,10 +193,24 @@ export default class Level {
         }
     }
 
-    // Actualiza todas las salas en cada frame
+    // Hace que los proyectiles de un grupo choquen con los muros y puertas de todo el nivel
+    // (para las armas del jugador, que disparan en cualquier sala)
+    addProjectiles(group) {
+        for (const room of this.rooms) {
+            room.addProjectiles(group);
+        }
+        for (const bridge of this.bridges) {
+            bridge.addProjectiles(group);
+        }
+    }
+
+    // Actualiza todas las salas y puentes en cada frame
     update(player, spawnEnemy) {
         for (const room of this.rooms) {
             room.update(player, spawnEnemy);
+        }
+        for (const bridge of this.bridges) {
+            bridge.update(player);
         }
     }
 }
