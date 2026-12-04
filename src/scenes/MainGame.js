@@ -253,6 +253,7 @@ export default class MainGame extends Phaser.Scene {
             }
             else {
                 this.weapons.push(new MechanicalKeyboard(this, spawn.x, spawn.y));
+                this.weapons.push(new MechanicalKeyboard(this, spawn.x + 20, spawn.y));
             }
         }
 

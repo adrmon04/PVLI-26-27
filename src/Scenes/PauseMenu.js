@@ -12,13 +12,18 @@ const FIRST_BUTTON_Y = -25;
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const toColor = (hex) => Phaser.Display.Color.HexStringToColor(hex).color;
 
-// Las mismas esquinas cortadas que .panel en el CSS
-const panelShape = (w, h, c) => [
-    { x: -w / 2 + c, y: -h / 2 }, { x: w / 2 - c, y: -h / 2 },
-    { x: w / 2, y: -h / 2 + c }, { x: w / 2, y: h / 2 - c },
-    { x: w / 2 - c, y: h / 2 }, { x: -w / 2 + c, y: h / 2 },
-    { x: -w / 2, y: h / 2 - c }, { x: -w / 2, y: -h / 2 + c }
-];
+const cutShape = (w, h, c, button = false) => button
+    ? [
+        { x: -w / 2 + c, y: -h / 2 }, { x: w / 2, y: -h / 2 },
+        { x: w / 2, y: h / 2 - c }, { x: w / 2 - c, y: h / 2 },
+        { x: -w / 2, y: h / 2 }, { x: -w / 2, y: -h / 2 + c }
+    ]
+    : [
+        { x: -w / 2 + c, y: -h / 2 }, { x: w / 2 - c, y: -h / 2 },
+        { x: w / 2, y: -h / 2 + c }, { x: w / 2, y: h / 2 - c },
+        { x: w / 2 - c, y: h / 2 }, { x: -w / 2 + c, y: h / 2 },
+        { x: -w / 2, y: h / 2 - c }, { x: -w / 2, y: -h / 2 + c }
+    ];
 
 // Las mismas esquinas cortadas que .fullscreen-btn en el CSS
 const buttonShape = (w, h, c) => [

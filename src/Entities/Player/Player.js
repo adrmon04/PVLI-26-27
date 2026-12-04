@@ -1,7 +1,7 @@
 import Entity from "../Entity.js";
 
 const MAX_HEALTH = 100;
-const DAMAGE = 100;
+const DAMAGE = 0;
 const SPEED = 300;
 const ATTACK_SPEED = 1;
 const IMG_KEY = "player_right";
@@ -47,7 +47,7 @@ export default class Player extends Entity {
         this.shopDiscount = 0;
         this.lucky = false;
         this.lastDirection = "right";
-        
+
 
         // Creamos el objeto keys para saber cuando se han pulsado las teclas W, A, S y D
         this.keys = scene.input.keyboard.addKeys('W,A,S,D');
@@ -95,6 +95,17 @@ export default class Player extends Entity {
     // - si hay una ranura libre, va ahí (el arma que se llevaba se guarda)
     // - si las dos están llenas, sustituye al arma activa, que se suelta en el sitio de la nueva
     equipWeapon(weapon) {
+        const matchingWeapon = this.weapons.find((equippedWeapon) =>
+            equippedWeapon && equippedWeapon.imgKey === weapon.imgKey
+        );
+
+        if (matchingWeapon) {
+            matchingWeapon.tierUp();
+            weapon.destroy();
+            this.scene.player.showStats();
+            return false;
+        }
+
         const freeSlot = this.weapons.indexOf(null);
 
         if (freeSlot !== -1) {
@@ -108,6 +119,7 @@ export default class Player extends Entity {
         }
 
         this.weapons[this.activeSlot] = weapon;
+        return true;
     }
 
     // Mantiene el arma junto al jugador.
@@ -163,7 +175,9 @@ export default class Player extends Entity {
         console.log('Attack Speed: ' + this.attackSpeed);
         console.log('Shop Discount: ' + this.shopDiscount);
         console.log('Lucky: ' + this.lucky);
+        if (this.weapon) {
+            console.log('Weapon Damage: ' + this.weapon.getDamage());
+            console.log('Weapon Attack Speed: ' + this.weapon.getAttackSpeed());
+        }
     }
-
-    
 }

@@ -68,5 +68,7 @@ export default class Upgrade extends Phaser.GameObjects.Sprite {
                 player.lucky = true;
                 break;
         }
+
+        this.scene.player.showStats();
     }
 }

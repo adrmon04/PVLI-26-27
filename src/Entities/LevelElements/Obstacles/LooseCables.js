@@ -1,8 +1,8 @@
 import Trap from '../Trap.js';
 
 const DAMAGE_PER_SECOND = 1;
-const SHAKE_DURATION = 200; // Duración del efecto de sacudida en milisegundos
-const SHAKE_INTENSITY = 0.05; // Intensidad del efecto de sacudida
+const SHAKE_DURATION = 10; // Duración del efecto de sacudida en milisegundos
+const SHAKE_INTENSITY = 0.02; // Intensidad del efecto de sacudida
 
 /**
  * Cables sueltos: se puede pasar por encima, pero dañan al jugador

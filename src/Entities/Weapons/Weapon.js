@@ -34,8 +34,8 @@ export const WEAPON_SPRITES = {
     Router: { tileWidth: 96, tileHeight: 96, pivot: [10, 48],  hand: [-6, 0], fireStart: 4, fireDurations: [40, 70, 80, 90], muzzle: [53, 48] }
 };
 
-const PCTG_ATTACK_SPEED_UPGRADE = 20 / 100;
-const PCTG_DAMAGE_UPGRADE = 25 / 100;
+const ATTACK_SPEED_UPGRADE = 1.2;
+const DAMAGE_UPGRADE = 1.25;
 
 export default class Weapon extends Phaser.GameObjects.Sprite {
 
@@ -130,7 +130,7 @@ export default class Weapon extends Phaser.GameObjects.Sprite {
                 };
 
                 // El jugador la equipa (en una ranura libre o sustituyendo al arma activa)
-                player.equipWeapon(this);
+                if (!player.equipWeapon(this)) return;
 
                 // Actualizamos el estado del arma
                 this.taken = true;
@@ -217,15 +217,23 @@ export default class Weapon extends Phaser.GameObjects.Sprite {
 
     // Aumenta el nivel del arma.
     tierUp() {
-        if (this.tier < 3) {
-            this.tier++;
+        if (this.tier < 3) {            
             this.upgradeStats();
+            this.tier++;
         }
     }
 
     // Aplica las mejoras a las estadisticas del arma.
     upgradeStats() {
-        this.attackSpeed *= 1 + PCTG_ATTACK_SPEED_UPGRADE;
-        this.damage *= 1 + PCTG_DAMAGE_UPGRADE;
+        this.attackSpeed *= ATTACK_SPEED_UPGRADE * this.tier;
+        this.damage *= DAMAGE_UPGRADE * this.tier;
+    }
+
+    getDamage() {
+        return this.damage;
+    }
+
+    getAttackSpeed() {
+        return this.attackSpeed;
     }
 }
