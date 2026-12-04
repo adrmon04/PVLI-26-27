@@ -26,7 +26,10 @@ export default class LooseCables extends Trap {
     onOverlap(e) {
         if (!this.touched) {
             super.onOverlap();
-            e.scene.cameras.main.shake(SHAKE_DURATION, SHAKE_INTENSITY);
+            // La cámara solo tiembla si quien pisa los cables es el jugador
+            if (e === e.scene.player) {
+                e.scene.cameras.main.shake(SHAKE_DURATION, SHAKE_INTENSITY);
+            }
             this.touched = true;
             this.scene.time.delayedCall(1000, () => {
                 this.touched = false;

@@ -125,7 +125,7 @@ export default class MainGame extends Phaser.Scene {
         });
 
         // Cargamos el boton de interacción
-        this.load.spritesheet('InteractionButton', 'assets/images/hud/botonInteractuarSheet.png',{
+        this.load.spritesheet('InteractionButton', 'assets/images/hud/botonInteractuarSheet.png', {
             frameWidth: 24,
             frameHeight: 28
         });
@@ -174,6 +174,12 @@ export default class MainGame extends Phaser.Scene {
             });
         });
 
+        // Efecto de aparición de los enemigos de la oleada 2 (12 frames de 96x96)
+        this.load.spritesheet('spawn_effect', 'Assets/images/effects/spawn_effect.png', {
+            frameWidth: 96,
+            frameHeight: 96
+        });
+
         // Sprites para el puzle
         this.load.spritesheet('puzzleEntity', 'assets/images/hUD/puzzleEntity.png', {
             frameWidth: 64, 
@@ -188,8 +194,14 @@ export default class MainGame extends Phaser.Scene {
 
     // Create - método de las escenas que se llama una vez la escena está instanciada
     create() {
-        // Creamos el nivel y añadimos las entidades a todas las salas
-        this.level = new Level(this);
+        // Creamos el nivel a partir de una semilla. Con ?seed=1234 en la URL se repite siempre el mismo nivel
+        const params = new URLSearchParams(window.location.search);
+        let seed = params.get('seed');
+        if (seed === null) {
+            seed = Date.now();
+        }
+        console.log('Semilla del nivel:', seed);
+        this.level = new Level(this, seed);
 
         const pauseOnEscape = (event) => {
             if (event.code !== 'Escape' || this.scene.isPaused('MainGame')) return;
@@ -204,6 +216,8 @@ export default class MainGame extends Phaser.Scene {
             window.removeEventListener('keydown', pauseOnEscape, true);
         });
 
+        // Creamos el jugador en el PlayerSpawn de la sala de inicio y lo conectamos con todo el nivel
+        this.player = new Player(this, this.level.playerStart.x, this.level.playerStart.y);
         // Creamos el jugador en el centro del suelo de Sala1 y lo añadimos a la escena
         this.player = new Player(this, 976, 880);
 
@@ -221,22 +235,37 @@ export default class MainGame extends Phaser.Scene {
 
         // Agregacion de entidades(esto se hara en el futuro con una funcion en level)
         this.level.addEntity(this.player);
-        this.enemies.forEach(enemy => this.level.addEntity(enemy));
+
+        // Los enemigos los crean las salas al entrar el jugador (ver spawnEnemy)
+        this.enemies = [];
 
         // RoundPixels = true para que la cámara no dibuje en posiciones decimales
         this.cameras.main.startFollow(this.player, true);
 
+        // La cámara no se sale del nivel
+        const levelBounds = this.level.bounds;
+        this.cameras.main.setBounds(levelBounds.x, levelBounds.y, levelBounds.width, levelBounds.height);
+
         //Creamos el HUD
         this.hud = new HUD(this);
 
-        this.weapons = [
-            new CommandUSB(this, this.player.x + 50, this.player.y),
-            new PortablePrinter(this, this.player.x + 100, this.player.y),
-            new Router(this, this.player.x + 150, this.player.y),
-            new MechanicalKeyboard(this, this.player.x - 50, this.player.y),
-            new CPU(this, this.player.x - 100, this.player.y),
-            new HDMICable(this, this.player.x - 150, this.player.y)
-        ];
+        // Armas iniciales: una de cada tipo, en los WeaponSpawn de la sala de inicio
+        this.weapons = [];
+        for (const spawn of this.level.weaponSpawns) {
+            if (spawn.tipo === 'distancia') {
+                this.weapons.push(new CommandUSB(this, spawn.x, spawn.y));
+            }
+            else {
+                this.weapons.push(new MechanicalKeyboard(this, spawn.x, spawn.y));
+            }
+        }
+
+        // Las balas de las armas de distancia se destruyen al chocar con muros y puertas
+        for (const weapon of this.weapons) {
+            if (weapon instanceof LongRangeWeapon) {
+                this.level.addProjectiles(weapon.proyectiles);
+            }
+        }
 
         this.upgrades = [
             new Upgrade(this, this.player.x, this.player.y - 50, 'Antivirus'),
@@ -248,57 +277,11 @@ export default class MainGame extends Phaser.Scene {
 
         // Profundidad: las capas de la sala usan 0-2, así que las entidades van por encima
         this.player.setDepth(3);
-        this.enemies.forEach(enemy => enemy.setDepth(3));
         this.weapons.forEach(weapon => weapon.setDepth(4));
         this.upgrades.forEach(upgrade => upgrade.setDepth(4));
 
-        // El daño se comprueba con las hurtboxes (cubren el dibujo), no con los body (que van en los pies).
-        // Owner es la entidad a la que pertenece cada hurtbox
-        this.enemies.forEach(enemy => {
-            this.physics.add.overlap(enemy.hurtbox, this.player.hurtbox, (enemyBox, playerBox) => {
-                if (enemyBox.owner.canAttack()) {
-                    playerBox.owner.takeDamage(enemyBox.owner.damage);
-                }
-            });
+        // El daño entre enemigos, jugador y armas se conecta en spawnEnemy, al crear cada enemigo
 
-            // Comprobamos si el enemigo dispara proyectiles
-            if (enemy.proyectiles) {
-
-                const projectileOverlap = this.physics.add.overlap(this.player.hurtbox, enemy.proyectiles, (playerBox, proyectile) => {
-                    playerBox.owner.takeDamage(enemy.damage);
-                    proyectile.destroy();
-                });
-                enemy.once('destroy', () => projectileOverlap.destroy());
-            }
-        });
-
-        this.weapons.forEach(weapon => {
-            
-            if (weapon instanceof ShortRangeWeapon) {
-
-                // Añadimos la interacción física entre las armas de corto alcance y los enemigosW
-                this.enemies.forEach(enemy => {
-                    this.physics.add.overlap(enemy.hurtbox, weapon, (enemyBox, weapon) => {
-                        if (!weapon.enemiesAffectedByHit.has(enemyBox.owner)) {
-                            weapon.enemiesAffectedByHit.add(enemyBox.owner);
-                            enemyBox.owner.takeDamage(weapon.damage);
-                        }
-                    });
-                });
-            }
-            else {
-
-                // overlap (y no collider) para que el proyectil no empuje a la hurtbox
-                this.enemies.forEach(enemy => {
-                    this.physics.add.overlap(enemy.hurtbox, weapon.proyectiles, (enemyBox, proyectile) => {
-                        enemyBox.owner.takeDamage(proyectile.getData('damage'));
-                        if (proyectile.enemiesPenetrated <= 0) proyectile.destroy();
-                        else proyectile.enemiesPenetrated--;
-                    });
-                });
-            }
-        });
-        
         // ------------------------------------ANIMACIONES JUGADOR-----------------------------------------
         // Creamos la animación de idle del jugador
         this.anims.create({
@@ -536,84 +519,84 @@ export default class MainGame extends Phaser.Scene {
 
         this.anims.create({
             key: 'spambot_proyectile_0_left',
-            frames: this.anims.generateFrameNumbers('spambot_left', { start: 40, end: 42}),
+            frames: this.anims.generateFrameNumbers('spambot_left', { start: 40, end: 42 }),
             frameRate: 14,
             repeat: -1
         });
 
         this.anims.create({
             key: 'spambot_proyectile_0_right',
-            frames: this.anims.generateFrameNumbers('spambot_right', { start: 40, end: 42}),
+            frames: this.anims.generateFrameNumbers('spambot_right', { start: 40, end: 42 }),
             frameRate: 14,
             repeat: -1
         });
 
         this.anims.create({
             key: 'spambot_proyectile_1_left',
-            frames: this.anims.generateFrameNumbers('spambot_left', { start: 48, end: 50}),
+            frames: this.anims.generateFrameNumbers('spambot_left', { start: 48, end: 50 }),
             frameRate: 14,
             repeat: -1
         });
 
         this.anims.create({
             key: 'spambot_proyectile_1_right',
-            frames: this.anims.generateFrameNumbers('spambot_right', { start: 48, end: 50}),
+            frames: this.anims.generateFrameNumbers('spambot_right', { start: 48, end: 50 }),
             frameRate: 14,
             repeat: -1
         });
 
         this.anims.create({
             key: 'corruptedTeacher_mov_left',
-            frames: this.anims.generateFrameNumbers('corruptedTeacher_left', { start: 8, end: 15}),
+            frames: this.anims.generateFrameNumbers('corruptedTeacher_left', { start: 8, end: 15 }),
             frameRate: 7,
             repeat: -1
         });
 
         this.anims.create({
             key: 'corruptedTeacher_mov_right',
-            frames: this.anims.generateFrameNumbers('corruptedTeacher_right', { start: 8, end: 15}),
+            frames: this.anims.generateFrameNumbers('corruptedTeacher_right', { start: 8, end: 15 }),
             frameRate: 7,
             repeat: -1
         });
 
         this.anims.create({
             key: 'corruptedTeacher_attack_left',
-            frames: this.anims.generateFrameNumbers('corruptedTeacher_left', { start: 16, end: 23}),
+            frames: this.anims.generateFrameNumbers('corruptedTeacher_left', { start: 16, end: 23 }),
             frameRate: 7,
             repeat: 0
         });
 
         this.anims.create({
             key: 'corruptedTeacher_attack_right',
-            frames: this.anims.generateFrameNumbers('corruptedTeacher_right', { start: 16, end: 23}),
+            frames: this.anims.generateFrameNumbers('corruptedTeacher_right', { start: 16, end: 23 }),
             frameRate: 7,
             repeat: 0
         });
 
         this.anims.create({
             key: 'corruptedTeacher_hurt_left',
-            frames: this.anims.generateFrameNumbers('corruptedTeacher_left', { start: 24, end: 26}),
+            frames: this.anims.generateFrameNumbers('corruptedTeacher_left', { start: 24, end: 26 }),
             frameRate: 9,
             repeat: 0
         });
 
         this.anims.create({
             key: 'corruptedTeacher_hurt_right',
-            frames: this.anims.generateFrameNumbers('corruptedTeacher_right', { start: 24, end: 26}),
+            frames: this.anims.generateFrameNumbers('corruptedTeacher_right', { start: 24, end: 26 }),
             frameRate: 9,
             repeat: 0
         });
 
         this.anims.create({
             key: 'corruptedTeacher_death_left',
-            frames: this.anims.generateFrameNumbers('corruptedTeacher_left', { start: 32, end: 39}),
+            frames: this.anims.generateFrameNumbers('corruptedTeacher_left', { start: 32, end: 39 }),
             frameRate: 7,
             repeat: 0
         });
 
         this.anims.create({
             key: 'corruptedTeacher_death_right',
-            frames: this.anims.generateFrameNumbers('corruptedTeacher_right', { start: 32, end: 39}),
+            frames: this.anims.generateFrameNumbers('corruptedTeacher_right', { start: 32, end: 39 }),
             frameRate: 7,
             repeat: 0
         });
@@ -650,14 +633,14 @@ export default class MainGame extends Phaser.Scene {
             frameRate: 12,
             repeat: 0
         });
-        
+
         this.anims.create({
             key: "HDMICable_idle",
             frames: this.anims.generateFrameNames("FloorWeapons", { start: 8, end: 11 }),
             frameRate: 6,
             repeat: -1
         });
-        
+
         this.anims.create({
             key: 'HDMICable_impact',
             frames: this.anims.generateFrameNames('HDMICable', { start: 12, end: 17 }),
@@ -758,19 +741,109 @@ export default class MainGame extends Phaser.Scene {
             frameRate: 6,
             repeat: -1
         });
+
+        // ------------------------------------ANIMACIÓN APARICIÓN ENEMIGOS-----------------------------------------
+        this.anims.create({
+            key: 'spawn_effect',
+            frames: this.anims.generateFrameNumbers('spawn_effect', { start: 0, end: 11 }),
+            frameRate: 14,      // 12 fotogramas a 14 por segundo: algo menos de 1 segundo
+            repeat: 0           // Una sola vez
+        });
+
+        // Primera oleada de cada sala, congelada hasta que entre el jugador.
+        // Va al final porque los enemigos usan las animaciones creadas justo arriba
+        this.level.spawnFirstWaves((name, x, y) => this.spawnEnemy(name, x, y));
     }
 
+        
     // Actualiza la escena en cada frame.
     update() {
+        // Si el jugador ha muerto ya está destruido (sin body): se cambia de escena
+        // y no se actualiza nada más, porque las salas usarían su body
+        if (this.player && this.player.isDead) {
+            this.scene.start('DefeatMenu');
+            return;
+        }
+
         if (this.hud && this.player) {
             const target = this.getInteractuableTarget();
             this.hud.update(this.player, target);
         }
 
-        if (this.player && this.player.isDead) this.scene.start('DefeatMenu');
+        // Las salas lanzan sus oleadas y abren o cierran sus puentes
+        this.level.update(this.player, (name, x, y) => this.spawnEnemy(name, x, y));
     }
 
-    getInteractuableTarget(){
+    // Crea un enemigo a partir del nombre que tiene en Tiled (propiedad enemy de los EnemySpawn).
+    // Cada enemigo tiene sus valores (vida, daño, velocidad...) como constantes en su propia clase
+    createEnemy(name, x, y) {
+        switch (name) {
+            case 'Popup':
+                return new Popup(this, x, y, this.player);
+            case 'Bug':
+                return new Bug(this, x, y, this.player);
+            case 'Trojan':
+                return new Trojan(this, x, y, this.player);
+            case 'Spambot':
+                return new Spambot(this, x, y, this.player);
+            case 'CorruptedTeacher':
+                return new CorruptedTeacher(this, x, y, this.player);
+        }
+        console.error('Enemigo desconocido en Tiled:', name);
+        return null;
+    }
+
+    // Crea un enemigo y lo conecta con el jugador y las armas. La llama Room al lanzar una oleada.
+    // Devuelve el enemigo para que la sala lo cuente y lo haga chocar con sus muros
+    spawnEnemy(name, x, y) {
+        const enemy = this.createEnemy(name, x, y);
+        enemy.setDepth(3);
+        this.enemies.push(enemy);
+
+        // El daño se comprueba con las hurtboxes (cubren el dibujo), no con los body (que van en los pies).
+        // Owner es la entidad a la que pertenece cada hurtbox
+
+        // 1) Daño del enemigo al jugador al tocarlo
+        this.physics.add.overlap(enemy.hurtbox, this.player.hurtbox, (enemyBox, playerBox) => {
+            if (enemyBox.owner.active && enemyBox.owner.canAttack()) {
+                playerBox.owner.takeDamage(enemyBox.owner.damage);
+            }
+        });
+
+        // 2) Proyectiles del enemigo, si dispara
+        if (enemy.proyectiles) {
+            const projectileOverlap = this.physics.add.overlap(this.player.hurtbox, enemy.proyectiles, (playerBox, proyectile) => {
+                playerBox.owner.takeDamage(enemy.damage);
+                proyectile.destroy();
+            });
+            enemy.once('destroy', () => projectileOverlap.destroy());
+        }
+
+        // 3) Daño de cada arma al enemigo
+        for (const weapon of this.weapons) {
+            if (weapon instanceof ShortRangeWeapon) {
+                // Corto alcance: el arma golpea una vez a cada enemigo por ataque
+                this.physics.add.overlap(enemy.hurtbox, weapon, (enemyBox, hitWeapon) => {
+                    if (!hitWeapon.enemiesAffectedByHit.has(enemyBox.owner)) {
+                        hitWeapon.enemiesAffectedByHit.add(enemyBox.owner);
+                        enemyBox.owner.takeDamage(hitWeapon.damage);
+                    }
+                });
+            }
+            else {
+                // Distancia: overlap (y no collider) para que el proyectil no empuje a la hurtbox
+                this.physics.add.overlap(enemy.hurtbox, weapon.proyectiles, (enemyBox, proyectile) => {
+                    enemyBox.owner.takeDamage(proyectile.getData('damage'));
+                    if (proyectile.enemiesPenetrated <= 0) proyectile.destroy();
+                    else proyectile.enemiesPenetrated--;
+                });
+            }
+        }
+
+        return enemy;
+    }
+
+    getInteractuableTarget() {
         if (!this.player) return null;
 
         const candidates = [
@@ -782,7 +855,7 @@ export default class MainGame extends Phaser.Scene {
         let closest = null;
         let closestDistance = Infinity;
 
-        for(const item of candidates) {
+        for (const item of candidates) {
             const distance = Phaser.Math.Distance.Between(
                 this.player.x, this.player.y,
                 item.x, item.y
