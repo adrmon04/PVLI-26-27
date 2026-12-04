@@ -157,12 +157,20 @@ export default class Puzzle extends Phaser.GameObjects.Sprite {
             correctlyAnswered: false
         }; 
 
-        this.off = false; // Variable que se usa para controlar la paralización de la entidad
+        this.offAnimationStarted = false;
+
+        this.once('animationcomplete-puzzle_entity_off', () => {
+            if (this.puzzleState.correctlyAnswered) {
+                // this.scene.createRandomWeapon(this.x, this.y);
+                this.destroy();
+            }
+        });
     }
 
     preUpdate(t, dt) {
 
         super.preUpdate(t, dt); 
+        if (!this.active) return;
 
         if (!this.puzzleState.used) {
             
@@ -178,17 +186,9 @@ export default class Puzzle extends Phaser.GameObjects.Sprite {
 
             this.play('puzzle_entity_on', true);
         }
-        else {
-
-            this.play('puzzle_entity_off', true);
-
-            this.once('animationcomplete-puzzle_entity_off', () => {
-
-                if (this.puzzleState.correctlyAnswered) {
-                    // this.scene.createRandomWeapon(this.x, this.y);
-                    this.destroy();
-                }
-            });
+        else if (!this.offAnimationStarted) {
+            this.offAnimationStarted = true;
+            this.play('puzzle_entity_off');
         }
     }
 

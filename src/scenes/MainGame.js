@@ -218,13 +218,12 @@ export default class MainGame extends Phaser.Scene {
 
         // Creamos el jugador en el PlayerSpawn de la sala de inicio y lo conectamos con todo el nivel
         this.player = new Player(this, this.level.playerStart.x, this.level.playerStart.y);
-        // Creamos el jugador en el centro del suelo de Sala1 y lo añadimos a la escena
-        this.player = new Player(this, 976, 880);
+        
+        // Agregacion de entidades(esto se hara en el futuro con una funcion en level)
+        this.level.addEntity(this.player);
 
         // Creamos enemigos
-        this.enemies = [
-            // new Spambot(this, this.player.x + 200, this.player.y, this.player),
-        ];
+        this.enemies = [];
 
         this.puzzles = [
             new Puzzle(this, this.player.x + 400, this.player.y),
@@ -232,9 +231,6 @@ export default class MainGame extends Phaser.Scene {
         this.puzzles.forEach(puzzle => {
             this.physics.add.collider(this.player, puzzle);
         });
-
-        // Agregacion de entidades(esto se hara en el futuro con una funcion en level)
-        this.level.addEntity(this.player);
 
         // Los enemigos los crean las salas al entrar el jugador (ver spawnEnemy)
         this.enemies = [];
