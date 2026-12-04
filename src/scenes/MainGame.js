@@ -24,6 +24,7 @@ import Router from '../Entities/Weapons/LongRange/Router.js';
 import MechanicalKeyboard from '../Entities/Weapons/ShortRange/MechanicalKeyboard.js';
 import CPU from '../Entities/Weapons/ShortRange/CPU.js';
 import HDMICable from '../Entities/Weapons/ShortRange/HDMICable.js';
+import Puzzle from '../World/Puzzle.js';
 
 /**
  * Escena principal.
@@ -172,6 +173,17 @@ export default class MainGame extends Phaser.Scene {
                 frameHeight: 1000
             });
         });
+
+        // Sprites para el puzle
+        this.load.spritesheet('puzzleEntity', 'assets/images/hUD/puzzleEntity.png', {
+            frameWidth: 64, 
+            frameHeight: 64
+        });
+        this.load.image('puzzlePanel', 'assets/images/hUD/puzzlePanel.png');
+        this.load.spritesheet('puzzleButtons', 'assets/images/hUD/puzzleButtons.png', {
+            frameWidth: 32,
+            frameHeight: 32
+        });
     }
 
     // Create - método de las escenas que se llama una vez la escena está instanciada
@@ -197,8 +209,15 @@ export default class MainGame extends Phaser.Scene {
 
         // Creamos enemigos
         this.enemies = [
-            new Spambot(this, this.player.x + 200, this.player.y, this.player),
+            // new Spambot(this, this.player.x + 200, this.player.y, this.player),
         ];
+
+        this.puzzles = [
+            new Puzzle(this, this.player.x + 400, this.player.y),
+        ]
+        this.puzzles.forEach(puzzle => {
+            this.physics.add.collider(this.player, puzzle);
+        });
 
         // Agregacion de entidades(esto se hara en el futuro con una funcion en level)
         this.level.addEntity(this.player);
@@ -689,6 +708,21 @@ export default class MainGame extends Phaser.Scene {
             repeat: -1
         });
 
+        // ------------------------------------ANIMACIONES PUZZL-----------------------------------------
+        this.anims.create({
+            key: "puzzle_entity_on",
+            frames: this.anims.generateFrameNumbers("puzzleEntity", { start: 0, end: 3 }),
+            frameRate: 6,
+            repeat: -1
+        });
+
+        this.anims.create({
+            key: "puzzle_entity_off",
+            frames: this.anims.generateFrameNumbers("puzzleEntity", { start: 4, end: 11 }),
+            frameRate: 12,
+            repeat: 0
+        });
+
         // ------------------------------------ANIMACIONES MEJORAS-----------------------------------------
         this.anims.create({
             key: "Antivirus_idle",
@@ -741,7 +775,8 @@ export default class MainGame extends Phaser.Scene {
 
         const candidates = [
             ...this.weapons.filter(weapon => weapon.active && !weapon.taken),
-            ...this.upgrades.filter(upgrade => upgrade.active)
+            ...this.upgrades.filter(upgrade => upgrade.active),
+            ...this.puzzles.filter(puzzle => puzzle.active && !puzzle.puzzleState.used)
         ];
 
         let closest = null;
