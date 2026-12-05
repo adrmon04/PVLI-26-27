@@ -26,6 +26,10 @@ import CPU from '../Entities/Weapons/ShortRange/CPU.js';
 import HDMICable from '../Entities/Weapons/ShortRange/HDMICable.js';
 import Puzzle from '../World/Puzzle.js';
 
+// Recompensa base por enemigo y probabilidad de duplicarla cuando Suerte está activa.
+const COINS_PER_ENEMY = 1;
+const LUCKY_DOUBLE_COIN_CHANCE = 0.8;
+
 /**
  * Escena principal.
  * @extends Phaser.Scene
@@ -750,6 +754,22 @@ export default class MainGame extends Phaser.Scene {
         // Primera oleada de cada sala, congelada hasta que entre el jugador.
         // Va al final porque los enemigos usan las animaciones creadas justo arriba
         this.level.spawnFirstWaves((name, x, y) => this.spawnEnemy(name, x, y));
+
+        // Atajo temporal para probar la tienda sin depender del flujo de niveles.
+        if (params.get('debugShop') === '1') {
+            const openShopForTesting = (event) => {
+                if (event.code !== 'F2' || this.scene.isPaused('MainGame')) return;
+
+                event.preventDefault();
+                // Mantiene MainGame activa pero pausada para que la tienda use su jugador e inventario.
+                this.scene.launch('ShopScene', { previousScene: 'MainGame' });
+                this.scene.pause();
+            };
+            window.addEventListener('keydown', openShopForTesting, true);
+            this.events.once('shutdown', () => {
+                window.removeEventListener('keydown', openShopForTesting, true);
+            });
+        }
     }
 
         
@@ -790,12 +810,50 @@ export default class MainGame extends Phaser.Scene {
         return null;
     }
 
+    /**
+     * Construye un arma a partir del ID del catálogo de tienda.
+     * Los proyectiles de armas a distancia se registran con el nivel para que respeten sus muros.
+     */
+    createWeapon(name, x, y) {
+        let weapon;
+        switch (name) {
+            case 'MechanicalKeyboard':
+                weapon = new MechanicalKeyboard(this, x, y);
+                break;
+            case 'CPU':
+                weapon = new CPU(this, x, y);
+                break;
+            case 'HDMICable':
+                weapon = new HDMICable(this, x, y);
+                break;
+            case 'CommandUSB':
+                weapon = new CommandUSB(this, x, y);
+                break;
+            case 'PortablePrinter':
+                weapon = new PortablePrinter(this, x, y);
+                break;
+            case 'Router':
+                weapon = new Router(this, x, y);
+                break;
+            default:
+                console.error('Arma desconocida en la tienda:', name);
+                return null;
+        }
+
+        if (weapon instanceof LongRangeWeapon) {
+            this.level.addProjectiles(weapon.proyectiles);
+        }
+        return weapon;
+    }
+
     // Crea un enemigo y lo conecta con el jugador y las armas. La llama Room al lanzar una oleada.
     // Devuelve el enemigo para que la sala lo cuente y lo haga chocar con sus muros
     spawnEnemy(name, x, y) {
         const enemy = this.createEnemy(name, x, y);
         enemy.setDepth(3);
         this.enemies.push(enemy);
+        // La recompensa se concede solo cuando el enemigo anuncia su primera muerte.
+        enemy.once('death', () => this.rewardEnemy());
 
         // El daño se comprueba con las hurtboxes (cubren el dibujo), no con los body (que van en los pies).
         // Owner es la entidad a la que pertenece cada hurtbox
@@ -838,6 +896,15 @@ export default class MainGame extends Phaser.Scene {
         }
 
         return enemy;
+    }
+
+    // Da una moneda base; Suerte tiene una probabilidad del 80 % de duplicar esa recompensa.
+    rewardEnemy() {
+        const coinsEarned = this.player.lucky && Math.random() < LUCKY_DOUBLE_COIN_CHANCE
+            ? COINS_PER_ENEMY * 2
+            : COINS_PER_ENEMY;
+        this.player.gold += coinsEarned;
+        this.hud.showGoldReward(coinsEarned);
     }
 
     getInteractuableTarget() {

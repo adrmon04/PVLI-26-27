@@ -108,4 +108,12 @@ export default class Enemy extends Entity {
         this.nextAttackTime = now + 1000 / this.attackSpeed;
         return true;
     }
+
+    die() {
+        // Avisa al juego antes de que la entidad base marque la muerte y reproduzca su animación.
+        // La guardia evita emitir el evento más de una vez si die() se invoca repetidamente.
+        if (this.isDead) return;
+        this.emit('death');
+        super.die();
+    }
 }

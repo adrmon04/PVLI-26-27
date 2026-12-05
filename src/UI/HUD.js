@@ -222,4 +222,25 @@ export default class HUD {
         });
     }
 
+    // Muestra la moneda obtenida y la desvanece para dar feedback sin modificar el contador.
+    showGoldReward(amount) {
+        const x = this.scene.scale.width - 58;
+        const y = this.scene.scale.height - 96;
+        const rewardText = this.scene.add.text(x, y, `+${amount}`, {
+            fontSize: '16px',
+            color: '#ffe95a',
+            stroke: '#17121b',
+            strokeThickness: 3
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(this.uiDepth + 2);
+
+        this.scene.tweens.add({
+            targets: rewardText,
+            y: y - 32,
+            alpha: 0,
+            duration: 850,
+            ease: 'Cubic.easeOut',
+            onComplete: () => rewardText.destroy()
+        });
+    }
+
 }

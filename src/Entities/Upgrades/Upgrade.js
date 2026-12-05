@@ -49,8 +49,16 @@ export default class Upgrade extends Phaser.GameObjects.Sprite {
 
     // Gestiona applyUpgrade.
     applyUpgrade() {
-        const player = this.scene.player;
-        switch (this.imgKey) {
+        // Las recogidas del suelo y las compras de la tienda aplican las mejoras con la misma lógica.
+        Upgrade.applyToPlayer(this.scene.player, this.imgKey);
+    }
+
+    /**
+     * Aplica una mejora al jugador indicado sin depender de una instancia de Upgrade.
+     * Esto permite reutilizar las mejoras desde la tienda y desde los objetos del nivel.
+     */
+    static applyToPlayer(player, upgradeId) {
+        switch (upgradeId) {
             case 'Antivirus':
                 player.maxHealth += HEALTH_GAIN;
                 player.health = player.maxHealth;
@@ -68,7 +76,6 @@ export default class Upgrade extends Phaser.GameObjects.Sprite {
                 player.lucky = true;
                 break;
         }
-
-        this.scene.player.showStats();
+        player.showStats();
     }
 }
