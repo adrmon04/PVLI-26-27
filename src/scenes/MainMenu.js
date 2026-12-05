@@ -1,142 +1,195 @@
+const DESIGN_WIDTH = 640;
+const DESIGN_HEIGHT = 360;
+const BACKGROUND_COLUMNS = 12;
+const TITLE_COLUMNS = 16;
+const TITLE_FRAME_WIDTH = 461;
+const TITLE_FRAME_HEIGHT = 149;
+const TITLE_POSITION = { x: 89, y: 26 };
+
+const BACKGROUND_INTRO_DURATIONS = [90, 90, 90, 80, 80, 80, 80, 80, 80, 90, 100, 120];
+const BACKGROUND_LOOP_DURATIONS = [80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80];
+const TITLE_INTRO_DURATIONS = [70, 70, 70, 60, 60, 60, 60, 60, 70, 60, 80, 90, 100, 160];
+const TITLE_IDLE_DURATIONS = [140, 140, 140, 140, 140, 140, 140, 140, 140, 140, 140, 140, 140, 140, 140, 140];
+
 export default class MainMenu extends Phaser.Scene {
+    constructor() {
+        super({ key: 'MainMenu' });
+        this.menuReady = false;
+    }
 
-    // Inicializa los datos de la instancia.
-	constructor() {
-		super({ key: 'MainMenu' });
-	}
+    preload() {
+        this.load.spritesheet(
+            'mainMenuBackground',
+            'assets/images/main_menu/spritesheets/main_menu_background_spritesheet.png',
+            { frameWidth: DESIGN_WIDTH, frameHeight: DESIGN_HEIGHT }
+        );
+        this.load.spritesheet(
+            'mainMenuTitle',
+            'assets/images/main_menu/spritesheets/main_menu_title_spritesheet.png',
+            { frameWidth: TITLE_FRAME_WIDTH, frameHeight: TITLE_FRAME_HEIGHT }
+        );
+        this.load.spritesheet(
+            'mainMenuButtons',
+            'assets/images/hud/buttonsSpritesheet.png',
+            { frameWidth: 144, frameHeight: 32 }
+        );
+    }
 
-    // Inicializa los datos de la escena.
-	init(){
+    create() {
+        const { width, height } = this.scale;
+        const layoutScale = Math.min(width / DESIGN_WIDTH, height / DESIGN_HEIGHT);
+        this.menuReady = false;
 
-	}
+        this.createAnimations();
 
-    // Carga los recursos necesarios.
-	preload(){
-		// Cargamos la hoja de sprites de los botones de "INICIAR PARTIDA" y "CRÉDITOS"
-		this.load.spritesheet("mainMenuButtons", "Assets/images/hUD/buttonsSpritesheet.png", {
-			frameWidth: 144, // Ancho total de la hoja partido del número de columnas
-			frameHeight: 32, // Altura total de la hoja partido del número de filas
-		});
-	}
+        this.background = this.add.sprite(0, 0, 'mainMenuBackground')
+            .setOrigin(0, 0)
+            .setDisplaySize(width, height)
+            .setDepth(-2);
+        this.title = this.add.sprite(
+            TITLE_POSITION.x * layoutScale,
+            TITLE_POSITION.y * layoutScale,
+            'mainMenuTitle'
+        )
+            .setOrigin(0, 0)
+            .setScale(layoutScale)
+            .setVisible(false)
+            .setDepth(1);
 
-    // Construye los elementos de la escena.
-	create(){
-		// El fondo va primero para que quede detrás del título y de los botones.
-		this.createBackground();
-		//This.createTitle();
-		// Añadimos los botones
-		const startButton = this.add.sprite(this.scale.width * 5 / 6, this.scale.height * 5 / 7,
-			"mainMenuButtons", 0).setInteractive();
-		const creditsButton = this.add.sprite(this.scale.width * 5 / 6, this.scale.height * 6 / 7,
-			"mainMenuButtons", 6).setInteractive();
+        this.createMenuButtons(layoutScale);
+        this.playIntro();
+    }
 
-		// Creamos las animaciones que se darán al pulsar cada botón
-		this.anims.create({
-			key: "startButtonAnimation",
-			frames: this.anims.generateFrameNumbers("mainMenuButtons", { start: 2, end: 5
-			}),
-			frameRate: 12,
-			repeat: 0
-		});
-		this.anims.create({
-			key: "creditsButtonAnimation",
-			frames: this.anims.generateFrameNumbers("mainMenuButtons", { start: 8, end: 11
-			}),
-			frameRate: 12,
-			repeat: 0
-		});
+    createAnimations() {
+        this.createTimedAnimation(
+            'main_menu_background_intro',
+            'mainMenuBackground',
+            0,
+            BACKGROUND_COLUMNS,
+            BACKGROUND_INTRO_DURATIONS,
+            0
+        );
+        this.createTimedAnimation(
+            'main_menu_background_loop',
+            'mainMenuBackground',
+            1,
+            BACKGROUND_COLUMNS,
+            BACKGROUND_LOOP_DURATIONS,
+            -1
+        );
+        this.createTimedAnimation(
+            'main_menu_title_intro',
+            'mainMenuTitle',
+            0,
+            TITLE_COLUMNS,
+            TITLE_INTRO_DURATIONS,
+            0
+        );
+        this.createTimedAnimation(
+            'main_menu_title_idle',
+            'mainMenuTitle',
+            1,
+            TITLE_COLUMNS,
+            TITLE_IDLE_DURATIONS,
+            -1
+        );
 
-		// Nos encargamos de que que cambie la apariencia del botón en función de
-		// Si se pasa el ratón por encima o si se pulsa
-		startButton.on("pointerover", () => {
-			startButton.setFrame(1);
-		});
+        if (!this.anims.exists('startButtonAnimation')) {
+            this.anims.create({
+                key: 'startButtonAnimation',
+                frames: this.anims.generateFrameNumbers('mainMenuButtons', { start: 2, end: 5 }),
+                frameRate: 12,
+                repeat: 0
+            });
+        }
+        if (!this.anims.exists('creditsButtonAnimation')) {
+            this.anims.create({
+                key: 'creditsButtonAnimation',
+                frames: this.anims.generateFrameNumbers('mainMenuButtons', { start: 8, end: 11 }),
+                frameRate: 12,
+                repeat: 0
+            });
+        }
+    }
 
-		startButton.on("pointerout", () => {
-			startButton.setFrame(0);
-		});
+    createTimedAnimation(key, texture, row, columns, durations, repeat) {
+        if (this.anims.exists(key)) return;
 
-		startButton.on("pointerdown", () => {
-			startButton.disableInteractive(); // Para evitar doble clic
-			startButton.play("startButtonAnimation");
-			// Para que hasta que no termine la animación no se cambie de escena
-			startButton.once("animationcomplete-startButtonAnimation", () => {
-				this.scene.start("MainGame");
-			});
-		});
+        this.anims.create({
+            key,
+            frameRate: 1000,
+            repeat,
+            frames: durations.map((duration, index) => ({
+                key: texture,
+                frame: row * columns + index,
+                duration
+            }))
+        });
+    }
 
-		creditsButton.on("pointerover", () => {
-			creditsButton.setFrame(7);
-		});
+    createMenuButtons(layoutScale) {
+        const { width, height } = this.scale;
+        this.startButton = this.add.sprite(width / 2, height * 0.72, 'mainMenuButtons', 0)
+            .setScale(layoutScale)
+            .setDepth(10)
+            .setVisible(false);
+        this.creditsButton = this.add.sprite(width / 2, height * 0.86, 'mainMenuButtons', 6)
+            .setScale(layoutScale)
+            .setDepth(10)
+            .setVisible(false);
 
-		creditsButton.on("pointerout", () => {
-			creditsButton.setFrame(6);
-		});
+        this.startButton.on('pointerover', () => this.startButton.setFrame(1));
+        this.startButton.on('pointerout', () => this.startButton.setFrame(0));
+        this.startButton.on('pointerdown', () => {
+            this.startButton.disableInteractive();
+            this.startButton.play('startButtonAnimation');
+            this.startButton.once('animationcomplete-startButtonAnimation', () => {
+                this.scene.start('MainGame');
+            });
+        });
 
-		creditsButton.on("pointerdown", () => {
-			creditsButton.disableInteractive();
-			creditsButton.play("creditsButtonAnimation");
-			creditsButton.once("animationcomplete-creditsButtonAnimation", () => {
-				this.scene.start("Credits");
-			});
-		});
-	}
+        this.creditsButton.on('pointerover', () => this.creditsButton.setFrame(7));
+        this.creditsButton.on('pointerout', () => this.creditsButton.setFrame(6));
+        this.creditsButton.on('pointerdown', () => {
+            this.creditsButton.disableInteractive();
+            this.creditsButton.play('creditsButtonAnimation');
+            this.creditsButton.once('animationcomplete-creditsButtonAnimation', () => {
+                this.scene.start('Credits');
+            });
+        });
+    }
 
-    // Construye el fondo visual.
-	createBackground() {
-		// Usa el tamaño interno del juego para dibujar un fondo que cubra todo el canvas.
-		const { width, height } = this.scale;
-		// La profundidad negativa mantiene el fondo detrás de los demás elementos.
-		const background = this.add.graphics().setDepth(-2);
+    playIntro() {
+        this.background.play('main_menu_background_intro');
+        this.background.once('animationcomplete', () => {
+            if (this.menuReady) return;
+            this.background.play('main_menu_background_loop');
+            this.playTitleIntro();
+        });
 
-		// Base oscura y dos resplandores concéntricos para imitar las luces de neón del HTML.
-		background.fillStyle(0x0d0912, 1);
-		background.fillRect(0, 0, width, height);
+        const skipIntro = () => {
+            if (this.menuReady) return;
+            this.background.play('main_menu_background_loop');
+            this.title.setVisible(true).play('main_menu_title_idle');
+            this.showMenuButtons();
+        };
+        this.input.keyboard.once('keydown', skipIntro);
+        this.input.once('pointerdown', skipIntro);
+    }
 
-		// Cada círculo es un poco mayor que el anterior; su baja opacidad crea un degradado.
-		for (let i = 8; i > 0; i--) {
-			background.fillStyle(0xe4204d, 0.012);
-			background.fillCircle(width * 0.9, height * 0.05, i * 48);
-			background.fillStyle(0x4628be, 0.012);
-			background.fillCircle(width * 0.05, height, i * 45);
-		}
+    playTitleIntro() {
+        this.title.setVisible(true).play('main_menu_title_intro');
+        this.title.once('animationcomplete', () => {
+            if (this.menuReady) return;
+            this.title.play('main_menu_title_idle');
+            this.showMenuButtons();
+        });
+    }
 
-		// Distribuye puntos aleatorios como estrellas y polvo digital.
-		background.lineStyle(1, 0xffffff, 0.12);
-		for (let i = 0; i < 48; i++) {
-			const x = Phaser.Math.Between(0, width);
-			const y = Phaser.Math.Between(0, height);
-			background.fillStyle(i % 5 === 0 ? 0xee3d84 : 0xffffff, 0.35);
-			background.fillCircle(x, y, i % 5 === 0 ? 1.5 : 1);
-		}
-
-		// La rejilla se dibuja sobre el fondo, pero debajo del título y de los botones.
-		const grid = this.add.graphics().setDepth(-1);
-		// Punto de fuga de las líneas de perspectiva.
-		const horizon = height * 0.62;
-		const drawGrid = (offset = 0) => {
-			// Se redibuja la rejilla para desplazarla ligeramente y simular movimiento.
-			grid.clear();
-			grid.lineStyle(1, 0xee3d84, 0.22);
-
-			// Líneas horizontales: el espaciado aumenta según se acercan al borde inferior.
-			for (let i = 0; i <= 12; i++) {
-				const progress = i / 12;
-				const y = horizon + Math.pow(progress, 2) * (height - horizon) + offset;
-				if (y <= height) {
-					grid.lineBetween(0, y, width, y);
-				}
-			}
-
-			// Líneas verticales que convergen en el punto de fuga.
-			for (let i = -10; i <= 10; i++) {
-				grid.lineBetween(width / 2, horizon, width / 2 + i * 72, height);
-			}
-		};
-
-	}
-	//
-	update(){
-
-	}
+    showMenuButtons() {
+        if (this.menuReady) return;
+        this.menuReady = true;
+        this.startButton.setVisible(true).setInteractive();
+        this.creditsButton.setVisible(true).setInteractive();
+    }
 }
