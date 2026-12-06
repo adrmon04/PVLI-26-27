@@ -4,126 +4,166 @@ const PUZZLE_ENTITY_IMAGEKEY = 'puzzleEntity';
 // Constante para el rango 
 const INTERACTION_RADIUS = 75;
 
-// Array que contiene todos los puzles posibles
+// Preguntas basadas en los apuntes de C++, POO, SDL y arquitectura de videojuegos
 const PUZZLES = [
     {
-        question: '¿Qué resultado produce `typeof []` en JavaScript?',
+        question: 'En C++, ¿qué permite hacer una referencia pasada como parámetro?',
         answers: [
-            { text: '"array"', correct: false },
-            { text: '"object"', correct: true },
-            { text: '"list"', correct: false }
+            { text: 'Trabajar con la variable original sin copiarla', correct: true },
+            { text: 'Crear siempre una copia independiente', correct: false },
+            { text: 'Reservar memoria dinámica automáticamente', correct: false }
         ]
     },
     {
-        question: '¿Qué imprime `console.log(1 + "2" + 3)`?',
+        question: '¿Para qué se utiliza un constructor en una clase de C++?',
         answers: [
-            { text: '6', correct: false },
-            { text: '123', correct: false },
-            { text: '123 como string', correct: true }
+            { text: 'Inicializar un objeto cuando se crea', correct: true },
+            { text: 'Liberar los recursos al destruir el objeto', correct: false },
+            { text: 'Convertir un objeto en una clase', correct: false }
         ]
     },
     {
-        question: '¿Qué diferencia fundamental existe entre `==` y `===`?',
+        question: '¿Qué operador se utiliza para acceder a un miembro mediante un puntero?',
         answers: [
-            { text: '`==` realiza conversión de tipos y `===` no', correct: true },
-            { text: '`===` compara solo referencias', correct: false },
-            { text: 'No existe diferencia', correct: false }
+            { text: '`->`', correct: true },
+            { text: '`::`', correct: false },
+            { text: '`&`', correct: false }
         ]
     },
     {
-        question: '¿Qué es un closure?',
+        question: '¿Qué principio de POO consiste en ocultar los detalles internos de una clase?',
         answers: [
-            { text: 'Una función que conserva acceso a su entorno léxico', correct: true },
-            { text: 'Un objeto que bloquea todas las variables', correct: false },
-            { text: 'Una función que solo admite parámetros privados', correct: false }
+            { text: 'Encapsulación', correct: true },
+            { text: 'Recursión', correct: false },
+            { text: 'Compilación', correct: false }
         ]
     },
     {
-        question: '¿Qué describe correctamente el hoisting en JavaScript?',
+        question: '¿Qué permite una función o clase plantilla (template) en C++?',
         answers: [
-            { text: 'Las declaraciones se registran antes de ejecutar el código', correct: true },
-            { text: 'Todas las variables se inicializan a undefined', correct: false },
-            { text: 'Las funciones se ejecutan automáticamente al cargarse', correct: false }
+            { text: 'Definir código reutilizable para distintos tipos', correct: true },
+            { text: 'Ejecutar una función en paralelo automáticamente', correct: false },
+            { text: 'Evitar que una clase tenga miembros', correct: false }
         ]
     },
     {
-        question: '¿Qué ocurre al declarar `let x` dentro de un bloque y usarla fuera?',
+        question: '¿Qué relación establece la herencia entre una clase derivada y una base?',
         answers: [
-            { text: 'Produce ReferenceError por alcance de bloque', correct: true },
-            { text: 'JavaScript la convierte en variable global', correct: false },
-            { text: 'Siempre contiene el valor anterior', correct: false }
+            { text: 'La derivada puede especializar y extender la clase base', correct: true },
+            { text: 'La clase base se convierte en una instancia de la derivada', correct: false },
+            { text: 'Ambas clases dejan de poder tener métodos', correct: false }
         ]
     },
     {
-        question: '¿Qué devuelve `Promise.resolve(3).then(x => x * 2)`?',
+        question: '¿Qué hace que una llamada a un método virtual sea polimórfica?',
         answers: [
-            { text: 'El número 6 inmediatamente', correct: false },
-            { text: 'Una promesa que se resuelve en 6', correct: true },
-            { text: 'undefined', correct: false }
+            { text: 'Permite ejecutar la implementación correspondiente al tipo real del objeto', correct: true },
+            { text: 'Convierte el método en una variable global', correct: false },
+            { text: 'Impide que las clases derivadas redefinan el método', correct: false }
         ]
     },
     {
-        question: '¿Qué hace `Array.prototype.map`?',
+        question: '¿Por qué suele declararse virtual el destructor de una clase base?',
         answers: [
-            { text: 'Transforma cada elemento y devuelve un nuevo array', correct: true },
-            { text: 'Modifica el array original y devuelve el original', correct: false },
-            { text: 'Concatena todos los elementos en una string', correct: false }
+            { text: 'Para destruir correctamente objetos derivados a través de un puntero base', correct: true },
+            { text: 'Para impedir que se creen objetos de la clase base', correct: false },
+            { text: 'Para llamar al destructor varias veces', correct: false }
         ]
     },
     {
-        question: '¿Cuál es la complejidad temporal de buscar un valor en un array desordenado?',
+        question: '¿Qué estructura se utiliza habitualmente en SDL para recibir eventos de entrada?',
         answers: [
-            { text: 'O(n)', correct: true },
-            { text: 'O(1)', correct: false },
-            { text: 'O(log n)', correct: false }
+            { text: 'Una cola de eventos que el programa consulta', correct: true },
+            { text: 'Una variable global que SDL modifica directamente', correct: false },
+            { text: 'Un temporizador que sustituye el bucle principal', correct: false }
         ]
     },
     {
-        question: '¿Cuál es la diferencia principal entre recursión y iteración?',
+        question: 'En SDL, ¿qué representa una textura usada para dibujar?',
         answers: [
-            { text: 'La recursión usa llamadas a sí misma y la iteración repite con bucles', correct: true },
-            { text: 'La iteración solo puede recorrer arrays', correct: false },
-            { text: 'La recursión no puede tener casos base', correct: false }
+            { text: 'Un recurso gráfico que puede copiarse al renderizador', correct: true },
+            { text: 'Una lista de eventos de teclado', correct: false },
+            { text: 'Un objeto que controla la lógica de colisiones', correct: false }
         ]
     },
     {
-        question: '¿Qué ocurre si una Promise se rechaza sin gestionar su error?',
+        question: '¿Para qué se mide el tiempo entre fotogramas (delta time) en un juego?',
         answers: [
-            { text: 'Puede producirse una excepción o advertencia no controlada', correct: true },
-            { text: 'El programa continúa como si hubiera tenido éxito', correct: false },
-            { text: 'La promesa se convierte automáticamente en resolved', correct: false }
+            { text: 'Actualizar el movimiento de forma consistente aunque varíen los FPS', correct: true },
+            { text: 'Aumentar automáticamente la resolución de las texturas', correct: false },
+            { text: 'Determinar qué tecla debe pulsarse', correct: false }
         ]
     },
     {
-        question: '¿Qué representa la fase de microtareas del event loop?',
+        question: '¿Qué describe una máquina de estados en un videojuego?',
         answers: [
-            { text: 'Callbacks diferidos que se procesan antes del siguiente task', correct: true },
-            { text: 'Nuevos hilos de ejecución paralelos', correct: false },
-            { text: 'Tareas que solo se ejecutan al cerrar la página', correct: false }
+            { text: 'Un conjunto de estados y reglas para cambiar entre ellos', correct: true },
+            { text: 'Una lista ordenada de texturas cargadas', correct: false },
+            { text: 'Un sistema que compila cada nivel por separado', correct: false }
         ]
     },
     {
-        question: '¿Qué permite la desestructuración de objetos?',
+        question: '¿Qué ventaja aporta separar lógica, presentación y gestión de estados?',
         answers: [
-            { text: 'Extraer propiedades directamente en variables locales', correct: true },
-            { text: 'Eliminar propiedades del prototipo', correct: false },
-            { text: 'Convertir el objeto en una clase', correct: false }
+            { text: 'Reduce el acoplamiento y facilita mantener cada parte', correct: true },
+            { text: 'Obliga a duplicar el código de cada pantalla', correct: false },
+            { text: 'Hace innecesario gestionar los recursos', correct: false }
         ]
     },
     {
-        question: '¿Cuál es una condición necesaria para evitar un bucle recursivo infinito?',
+        question: '¿Qué es un callback en la programación de videojuegos?',
         answers: [
-            { text: 'Debe existir al menos un caso base alcanzable', correct: true },
-            { text: 'Debe declararse con `var` en vez de `let`', correct: false },
-            { text: 'La función debe devolver una Promise', correct: false }
+            { text: 'Una función que se proporciona para ejecutarse en respuesta a un evento o llamada', correct: true },
+            { text: 'Una clase que solo puede contener datos', correct: false },
+            { text: 'Una textura que se dibuja al final de cada fotograma', correct: false }
         ]
     },
     {
-        question: '¿Qué garantiza `Object.freeze(obj)` por sí solo?',
+        question: '¿Qué expresa una lambda que captura una variable por referencia en C++?',
         answers: [
-            { text: 'Impide cambiar propiedades y extensiones del objeto', correct: true },
-            { text: 'Realiza una copia profunda e inmuta todos los objetos internos', correct: false },
-            { text: 'Impide cualquier lectura de sus propiedades', correct: false }
+            { text: 'La lambda puede acceder a la variable original', correct: true },
+            { text: 'La lambda crea siempre una copia profunda de la variable', correct: false },
+            { text: 'La variable se convierte automáticamente en global', correct: false }
+        ]
+    },
+    {
+        question: '¿Qué garantiza `std::unique_ptr` respecto al objeto que administra?',
+        answers: [
+            { text: 'Tiene un único propietario y lo libera al destruirse', correct: true },
+            { text: 'Permite siempre varios propietarios independientes', correct: false },
+            { text: 'Nunca libera la memoria del objeto', correct: false }
+        ]
+    },
+    {
+        question: '¿Cuándo se libera el objeto administrado por `std::shared_ptr`?',
+        answers: [
+            { text: 'Cuando desaparece el último propietario compartido', correct: true },
+            { text: 'Cada vez que se copia el puntero', correct: false },
+            { text: 'Únicamente al cerrar el sistema operativo', correct: false }
+        ]
+    },
+    {
+        question: '¿Qué responsabilidad tiene el bucle principal de un juego?',
+        answers: [
+            { text: 'Procesar eventos, actualizar la lógica y dibujar los fotogramas', correct: true },
+            { text: 'Ejecutar una única vez al iniciar y terminar el juego', correct: false },
+            { text: 'Gestionar exclusivamente la carga de archivos de audio', correct: false }
+        ]
+    },
+    {
+        question: '¿Qué significa que un estado del juego realice una transición?',
+        answers: [
+            { text: 'Que el control pasa a otro estado, como de menú a partida', correct: true },
+            { text: 'Que se reinicia obligatoriamente el ordenador', correct: false },
+            { text: 'Que todos los objetos del juego cambian de tipo', correct: false }
+        ]
+    },
+    {
+        question: '¿Qué se busca al usar RAII para gestionar recursos en C++?',
+        answers: [
+            { text: 'Vincular la adquisición y liberación del recurso al ciclo de vida de un objeto', correct: true },
+            { text: 'Mantener los recursos reservados durante toda la ejecución', correct: false },
+            { text: 'Sustituir todas las clases por funciones globales', correct: false }
         ]
     }
 ];
