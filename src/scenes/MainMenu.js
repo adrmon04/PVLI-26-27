@@ -20,17 +20,17 @@ export default class MainMenu extends Phaser.Scene {
     preload() {
         this.load.spritesheet(
             'mainMenuBackground',
-            'assets/images/main_menu/spritesheets/main_menu_background_spritesheet.png',
+            'Assets/images/main_menu/spritesheets/main_menu_background_spritesheet.png',
             { frameWidth: DESIGN_WIDTH, frameHeight: DESIGN_HEIGHT }
         );
         this.load.spritesheet(
             'mainMenuTitle',
-            'assets/images/main_menu/spritesheets/main_menu_title_spritesheet.png',
+            'Assets/images/main_menu/spritesheets/main_menu_title_spritesheet.png',
             { frameWidth: TITLE_FRAME_WIDTH, frameHeight: TITLE_FRAME_HEIGHT }
         );
         this.load.spritesheet(
             'mainMenuButtons',
-            'assets/images/hud/buttonsSpritesheet.png',
+            'Assets/images/HUD/buttonsSpritesheet.png',
             { frameWidth: 144, frameHeight: 32 }
         );
     }
@@ -46,6 +46,7 @@ export default class MainMenu extends Phaser.Scene {
             .setOrigin(0, 0)
             .setDisplaySize(width, height)
             .setDepth(-2);
+
         this.title = this.add.sprite(
             TITLE_POSITION.x * layoutScale,
             TITLE_POSITION.y * layoutScale,

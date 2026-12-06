@@ -48,7 +48,6 @@ export default class Player extends Entity {
         this.lucky = false;
         this.lastDirection = "right";
 
-
         // Creamos el objeto keys para saber cuando se han pulsado las teclas W, A, S y D
         this.keys = scene.input.keyboard.addKeys('W,A,S,D');
 
@@ -95,12 +94,13 @@ export default class Player extends Entity {
     // - si hay una ranura libre, va ahí (el arma que se llevaba se guarda)
     // - si las dos están llenas, sustituye al arma activa, que se suelta en el sitio de la nueva
     equipWeapon(weapon) {
-        const matchingWeapon = this.weapons.find((equippedWeapon) =>
+        const matchingSlot = this.weapons.findIndex((equippedWeapon) =>
             equippedWeapon && equippedWeapon.imgKey === weapon.imgKey
         );
 
-        if (matchingWeapon) {
-            matchingWeapon.tierUp();
+        if (matchingSlot !== -1) {
+            const matchingWeapon = this.weapons[matchingSlot];
+            this.tierUpWeapon(matchingWeapon);
             weapon.destroy();
             this.scene.player.showStats();
             return false;
@@ -119,6 +119,17 @@ export default class Player extends Entity {
         }
 
         this.weapons[this.activeSlot] = weapon;
+        return true;
+    }
+
+    tierUpWeapon(weapon) {
+        const slotIndex = this.weapons.indexOf(weapon);
+        if (slotIndex === -1 || !weapon.tierUp()) return false;
+
+        this.scene.events.emit('weapon-tier-up', {
+            slotIndex,
+            active: slotIndex === this.activeSlot
+        });
         return true;
     }
 

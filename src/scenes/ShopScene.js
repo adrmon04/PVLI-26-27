@@ -1,6 +1,5 @@
 import Upgrade from '../Entities/Upgrades/Upgrade.js';
 import { WEAPON_SCALE } from '../Entities/Weapons/Weapon.js';
-import { createShopOffers } from './ShopCatalog.js';
 
 const PLAYER_SCALE = 64 / 162;
 const PLAYER_SPEED = 190;
@@ -597,7 +596,7 @@ export default class ShopScene extends Phaser.Scene {
         // Si el jugador ya lleva esa arma, la oferta sube su tier sin crear otra instancia.
         const equipped = this.player.weapons.find(weapon => weapon?.imgKey === offer.id);
         if (equipped) {
-            while (equipped.tier < offer.tier) equipped.tierUp();
+            while (equipped.tier < offer.tier) this.player.tierUpWeapon(equipped);
             return true;
         }
 

@@ -27,24 +27,34 @@ export default class Upgrade extends Phaser.GameObjects.Sprite {
     preUpdate(t, dt) {
         super.preUpdate(t, dt);
 
-        const player = this.scene.player;
-        if (player &&
-            Phaser.Math.Distance.Between(this.x, this.y, player.x, player.y) <= this.interactionRadius &&
-            Phaser.Input.Keyboard.JustDown(this.keys.E)) {
-            const bounds = this.getBounds();
+        this.play(`${this.imgKey}_idle`, true);
 
+        const player = this.scene.player;
+        const isInRange = player &&
+            Phaser.Math.Distance.Between(this.x, this.y, player.x, player.y) <= this.interactionRadius;
+
+        if (!isInRange) return;
+
+        const bounds = this.getBounds();
+        if (Phaser.Input.Keyboard.JustDown(this.keys.E)) {
             this.applyUpgrade();
             
+            const collectedEffect = this.scene.add.sprite(player.x, player.y - 30, `${this.imgKey}_collected`)
+                .setScale(0.75)
+                .setDepth(this.depth + 1);
+            collectedEffect.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => collectedEffect.destroy());
+            collectedEffect.play(`${this.imgKey}_collected`);
+
+            this.destroy();
+        }
+        else {
             // Emite un evento que recibe el hud
             this.scene.events.emit('pickup-feedback', {
                 x: (bounds.left + bounds.right) / 2,
                 y: bounds.top - 12,
                 depth: this.depth + 1
-            });
-
-            this.destroy();
+            });            
         }
-        else this.play(this.imgKey + "_idle", true);
     }
 
     // Gestiona applyUpgrade.
@@ -76,6 +86,7 @@ export default class Upgrade extends Phaser.GameObjects.Sprite {
                 player.lucky = true;
                 break;
         }
+
         player.showStats();
     }
 }

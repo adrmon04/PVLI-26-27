@@ -220,7 +220,9 @@ export default class Weapon extends Phaser.GameObjects.Sprite {
         if (this.tier < 3) {            
             this.upgradeStats();
             this.tier++;
+            return true;
         }
+        return false;
     }
 
     // Aplica las mejoras a las estadisticas del arma.

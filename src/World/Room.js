@@ -107,7 +107,9 @@ export default class Room {
         }
 
         // Se crean las trampas en base a la capa de trampas
+        this.blueScreens = [];
         this.trapObjects = this.createTraps();
+        this.startBlueScreens();
 
         // Rectangulo que va a ocupar la sala en el nivel, teneindo en cuenta que va a haber mas de una sala
         this.bounds = new Phaser.Geom.Rectangle(x, y, this.tileMap.widthInPixels, this.tileMap.heightInPixels);
@@ -147,7 +149,9 @@ export default class Room {
                         traps.push(new LagZone(this.scene, x, y, s, s));
                         break;
                     case 'immobilize':
-                        traps.push(new BlueScreen(this.scene, x, y, s, s));
+                        const blueScreen = new BlueScreen(this.scene, x, y, s, s);
+                        traps.push(blueScreen);
+                        this.blueScreens.push(blueScreen);
                         break;
                     case 'damage':
                         traps.push(new CorruptedFloor(this.scene, x, y, s, s));
@@ -160,6 +164,81 @@ export default class Room {
         });
 
         return traps;
+    }
+
+    // Anima los tiles del pantallazo azul y sincroniza su efecto con el fotograma visible.
+    startBlueScreens() {
+        const bsodTileset = this.tileMap.getTileset('faculty_trap_bsod');
+        this.bsodTiles = [];
+        this.bsodDurations = [];
+        this.bsodStates = [];
+
+        if (!bsodTileset) {
+            return;
+        }
+
+        const tiles = this.traps.filterTiles(tile =>
+            tile.properties && tile.properties.hazard === 'immobilize'
+        );
+
+        for (const tile of tiles) {
+            const props = bsodTileset.getTileProperties(tile.index);
+            if (!props?.anim_frames || !props?.anim_durations) {
+                continue;
+            }
+
+            const frames = props.anim_frames.split(',').map(id =>
+                bsodTileset.firstgid + Number(id)
+            );
+            this.bsodTiles.push({ x: tile.x, y: tile.y, frames });
+
+            if (this.bsodDurations.length === 0) {
+                this.bsodDurations = props.anim_durations.split(',').map(Number);
+
+                for (const frame of frames) {
+                    const frameProps = bsodTileset.getTileProperties(frame);
+                    if (frameProps?.estado) {
+                        this.bsodStates.push(frameProps.estado);
+                    }
+                    else if (frameProps?.activa !== undefined) {
+                        this.bsodStates.push(frameProps.activa ? 'encendida' : 'apagada');
+                    }
+                    else {
+                        this.bsodStates.push('apagada');
+                    }
+                }
+            }
+        }
+
+        if (this.bsodTiles.length === 0 || this.bsodDurations.length === 0) {
+            return;
+        }
+
+        let frame = 0;
+
+        const showNextFrame = () => {
+            for (const bsodTile of this.bsodTiles) {
+                this.traps.putTileAt(bsodTile.frames[frame], bsodTile.x, bsodTile.y);
+            }
+
+            const isOn = this.bsodStates[frame] === 'encendida';
+            for (const blueScreen of this.blueScreens) {
+                blueScreen.isOn = isOn;
+            }
+
+            const ms = this.bsodDurations[frame];
+            frame = (frame + 1) % this.bsodDurations.length;
+            this.bsodTimer = this.scene.time.delayedCall(ms, showNextFrame);
+        };
+
+        this.scene.events.once('shutdown', () => {
+            if (this.bsodTimer) {
+                this.bsodTimer.remove(false);
+                this.bsodTimer = null;
+            }
+        });
+
+        showNextFrame();
     }
 
     // Conecta una entidad con el nivel.

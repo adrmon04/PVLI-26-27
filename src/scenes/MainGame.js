@@ -2,6 +2,7 @@
 import Player from '../Entities/Player/Player.js';
 import Enemy from '../Entities/Enemies/Enemy.js';
 import Upgrade from '../Entities/Upgrades/Upgrade.js';
+import UpgradePreview from '../Entities/Upgrades/UpgradePreview.js';
 
 // ------------------------------------Nivel-----------------------------------------
 import Level from '../World/Level.js';
@@ -28,7 +29,7 @@ import Puzzle from '../World/Puzzle.js';
 
 // Recompensa base por enemigo y probabilidad de duplicarla cuando Suerte está activa.
 const COINS_PER_ENEMY = 1;
-const LUCKY_DOUBLE_COIN_CHANCE = 0.8;
+const LUCKY_DOUBLE_COIN_CHANCE = 0.5;
 
 /**
  * Escena principal.
@@ -178,6 +179,18 @@ export default class MainGame extends Phaser.Scene {
             });
         });
 
+        ['Antivirus', 'Overclock', 'Turbo', 'Luck', 'CrackedLicense'].forEach(key => {
+            this.load.image(`${key}_preview`, `Assets/images/upgrades/${key}_preview.png`);
+        });
+
+        ['Antivirus_collected', 'Overclock_collected', 'Turbo_collected', 'Luck_collected', 'CrackedLicense_collected']
+        .forEach(key => {
+            this.load.spritesheet(key, `Assets/images/HUD/${key}.png`, {
+                frameWidth: 48,
+                frameHeight: 48
+            });
+        });
+
         // Efecto de aparición de los enemigos de la oleada 2 (12 frames de 96x96)
         this.load.spritesheet('spawn_effect', 'Assets/images/effects/spawn_effect.png', {
             frameWidth: 96,
@@ -185,14 +198,26 @@ export default class MainGame extends Phaser.Scene {
         });
 
         // Sprites para el puzle
-        this.load.spritesheet('puzzleEntity', 'assets/images/hUD/puzzleEntity.png', {
-            frameWidth: 64, 
+        this.load.spritesheet('puzzleEntity', 'assets/images/HUD/puzzleEntity.png', {
+            frameWidth: 64,
             frameHeight: 64
         });
-        this.load.image('puzzlePanel', 'assets/images/hUD/puzzlePanel.png');
-        this.load.spritesheet('puzzleButtons', 'assets/images/hUD/puzzleButtons.png', {
+
+        this.load.image('puzzlePanel', 'assets/images/HUD/puzzlePanel.png');
+
+        this.load.spritesheet('puzzleButtons', 'assets/images/HUD/puzzleButtons.png', {
             frameWidth: 32,
             frameHeight: 32
+        });
+
+        this.load.spritesheet('tier_up_inactive', 'assets/images/HUD/tierup_inactiva_spritesheet.png', {
+            frameWidth: 48,
+            frameHeight: 48
+        });
+
+        this.load.spritesheet('tier_up_active', 'assets/images/HUD/tierup_activa_spritesheet.png', {
+            frameWidth: 48,
+            frameHeight: 48
         });
     }
 
@@ -222,7 +247,7 @@ export default class MainGame extends Phaser.Scene {
 
         // Creamos el jugador en el PlayerSpawn de la sala de inicio y lo conectamos con todo el nivel
         this.player = new Player(this, this.level.playerStart.x, this.level.playerStart.y);
-        
+
         // Agregacion de entidades(esto se hara en el futuro con una funcion en level)
         this.level.addEntity(this.player);
 
@@ -248,6 +273,7 @@ export default class MainGame extends Phaser.Scene {
 
         //Creamos el HUD
         this.hud = new HUD(this);
+        this.upgradePreview = new UpgradePreview(this);
 
         // Armas iniciales: una de cada tipo, en los WeaponSpawn de la sala de inicio
         this.weapons = [];
@@ -276,10 +302,10 @@ export default class MainGame extends Phaser.Scene {
             new Upgrade(this, this.player.x - 100, this.player.y - 50, 'CrackedLicense')
         ];
 
-        // Profundidad: las capas de la sala usan 0-2, así que las entidades van por encima
+        // Las mejoras quedan sobre la sala, pero por debajo del jugador.
         this.player.setDepth(3);
         this.weapons.forEach(weapon => weapon.setDepth(4));
-        this.upgrades.forEach(upgrade => upgrade.setDepth(4));
+        this.upgrades.forEach(upgrade => upgrade.setDepth(2.5));
 
         // El daño entre enemigos, jugador y armas se conecta en spawnEnemy, al crear cada enemigo
 
@@ -692,7 +718,7 @@ export default class MainGame extends Phaser.Scene {
             repeat: -1
         });
 
-        // ------------------------------------ANIMACIONES PUZZL-----------------------------------------
+        // ------------------------------------ANIMACIONES PUZZLES-----------------------------------------
         this.anims.create({
             key: "puzzle_entity_on",
             frames: this.anims.generateFrameNumbers("puzzleEntity", { start: 0, end: 3 }),
@@ -704,6 +730,21 @@ export default class MainGame extends Phaser.Scene {
             key: "puzzle_entity_off",
             frames: this.anims.generateFrameNumbers("puzzleEntity", { start: 4, end: 11 }),
             frameRate: 12,
+            repeat: 0
+        });
+
+        // ------------------------------------ANIMACIONES TIER-UPS-----------------------------------------
+        this.anims.create({
+            key: "tier_up_active",
+            frames: this.anims.generateFrameNumbers("tier_up_active", { start: 0, end: 11 }),
+            frameRate: 7,
+            repeat: 0
+        });
+
+        this.anims.create({
+            key: "tier_up_inactive",
+            frames: this.anims.generateFrameNumbers("tier_up_inactive", { start: 0, end: 11 }),
+            frameRate: 7,
             repeat: 0
         });
 
@@ -743,6 +784,41 @@ export default class MainGame extends Phaser.Scene {
             repeat: -1
         });
 
+        this.anims.create({
+            key: "Antivirus_collected",
+            frames: this.anims.generateFrameNumbers("Antivirus_collected", { start: 0, end: 15 }),
+            frameRate: 10,
+            repeat: 0
+        });
+
+        this.anims.create({
+            key: "Overclock_collected",
+            frames: this.anims.generateFrameNumbers("Overclock_collected", { start: 0, end: 15 }),
+            frameRate: 10,
+            repeat: 0
+        });
+
+        this.anims.create({
+            key: "Luck_collected",
+            frames: this.anims.generateFrameNumbers("Luck_collected", { start: 0, end: 15 }),
+            frameRate: 10,
+            repeat: 0
+        });
+
+        this.anims.create({
+            key: "CrackedLicense_collected",
+            frames: this.anims.generateFrameNumbers("CrackedLicense_collected", { start: 0, end: 15 }),
+            frameRate: 10,
+            repeat: 0
+        });
+
+        this.anims.create({
+            key: "Turbo_collected",
+            frames: this.anims.generateFrameNumbers("Turbo_collected", { start: 0, end: 15 }),
+            frameRate: 10,
+            repeat: 0
+        });
+
         // ------------------------------------ANIMACIÓN APARICIÓN ENEMIGOS-----------------------------------------
         this.anims.create({
             key: 'spawn_effect',
@@ -772,7 +848,7 @@ export default class MainGame extends Phaser.Scene {
         }
     }
 
-        
+
     // Actualiza la escena en cada frame.
     update() {
         // Si el jugador ha muerto ya está destruido (sin body): se cambia de escena
@@ -784,6 +860,8 @@ export default class MainGame extends Phaser.Scene {
 
         if (this.hud && this.player) {
             const target = this.getInteractuableTarget();
+            if (target instanceof Upgrade) this.upgradePreview.show(target.imgKey);
+            else this.upgradePreview.hide();
             this.hud.update(this.player, target);
         }
 
@@ -898,7 +976,7 @@ export default class MainGame extends Phaser.Scene {
         return enemy;
     }
 
-    // Da una moneda base; Suerte tiene una probabilidad del 80 % de duplicar esa recompensa.
+    // Da una moneda base; Suerte tiene una probabilidad del 50 % de duplicar esa recompensa.
     rewardEnemy() {
         const coinsEarned = this.player.lucky && Math.random() < LUCKY_DOUBLE_COIN_CHANCE
             ? COINS_PER_ENEMY * 2

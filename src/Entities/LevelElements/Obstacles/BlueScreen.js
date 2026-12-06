@@ -17,9 +17,14 @@ export default class BlueScreen extends Trap {
     constructor(scene, x, y, width, height) {
         super(scene, x, y, width, height);
         this.immobilizationDuration = IMMOBILIZATION_DURATION;
+        this.isOn = false;
     }
 
     onOverlap(e) {
+        if (!this.isOn) {
+            return;
+        }
+
         if (!this.touched) {
             super.onOverlap();
             e.blockMovement();
