@@ -161,9 +161,9 @@ export default class Puzzle extends Phaser.GameObjects.Sprite {
 
         this.once('animationcomplete-puzzle_entity_off', () => {
             if (this.puzzleState.correctlyAnswered) {
-                // this.scene.createRandomWeapon(this.x, this.y);
-                this.destroy();
+                this.scene.createRandomWeapon(this.x, this.y);
             }
+            this.destroy();
         });
     }
 

@@ -226,7 +226,7 @@ export default class MainGame extends Phaser.Scene {
         this.enemies = [];
 
         this.puzzles = [
-            new Puzzle(this, this.player.x + 400, this.player.y),
+            new Puzzle(this, this.player.x + 100, this.player.y),
         ]
         this.puzzles.forEach(puzzle => {
             this.physics.add.collider(this.player, puzzle);
@@ -863,5 +863,41 @@ export default class MainGame extends Phaser.Scene {
             }
         }
         return closest;
+    }
+
+    /**
+     * Crea un arma al azar en el punto especficado
+     * Se usa para crear un arma al completar un puzzle con exito
+     * @param {number} x - Coordenada x para la creación del arma
+     * @param {number} y - Coordenada y para la creación del arma
+     */
+    createRandomWeapon(x, y) {
+        const number = Phaser.Math.Between(1, 6);
+        let weapon;
+        switch (number) {
+            case 1:
+                weapon = new CommandUSB(this, x, y);
+                break;
+            case 2:
+                weapon = new PortablePrinter(this, x, y);
+                break;
+            case 3:
+                weapon = new Router(this, x, y);
+                break;
+            case 4:
+                weapon = new MechanicalKeyboard(this, x, y);
+                break;
+            case 5:
+                weapon = new CPU(this, x, y);
+                break;
+            default:
+                weapon = new HDMICable(this, x, y);
+                break;
+        }
+        this.weapons.push(weapon);
+        if (weapon instanceof LongRangeWeapon) {
+            this.level.addProjectiles(weapon.proyectiles);
+        }
+        weapon.setDepth(4);
     }
 }
