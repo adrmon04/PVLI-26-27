@@ -48,8 +48,10 @@ export default class HUD {
         this.pickupTimer = null;
 
         scene.events.on('pickup-feedback', this.showItemPickup, this);
+        scene.events.on('weapon-tier-up', this.showWeaponTierUp, this);
         scene.events.once('shutdown', () => {
             scene.events.off('pickup-feedback', this.showItemPickup, this);
+            scene.events.off('weapon-tier-up', this.showWeaponTierUp, this);
         });
 
         this.interactIcon = scene.add.sprite(0, 0, 'InteractionButton')
@@ -67,6 +69,7 @@ export default class HUD {
             });
         }
 
+        
         // Moneda animada y contador en la esquina inferior derecha.
         this.coinIcon = fijarEnPantalla(
             scene.add.sprite(scene.scale.width - 58, scene.scale.height - 60, 'hudCoin')
@@ -77,12 +80,18 @@ export default class HUD {
 
         // Texto de cuantas monedas tiene el player
         this.coinText = fijarEnPantalla(
-            scene.add.text(scene.scale.width - 42, scene.scale.height - 60, '0', {
+            scene.add.text(scene.scale.width - 42, scene.scale.height - 59, '0', {
                 fontSize: '20px',
                 color: '#ffffff'
             }).setOrigin(0, 0.5),
             0.9
         );
+
+        // Panel gris oscuro ligeramente mayor que el texto del contador de monedas.
+        this.coinTextPanel = fijarEnPantalla(
+            scene.add.rectangle(scene.scale.width - 50, scene.scale.height - 60, 58, 32, 0x202020),
+            1
+        ).setOrigin(0.5).setDepth(this.uiDepth - 1);
     }
 
     // Actualiza la escena en cada frame.
@@ -219,6 +228,40 @@ export default class HUD {
         this.pickupTimer = this.scene.time.delayedCall(200, () => {
             this.pickupIcon.setVisible(false);
             this.pickupTimer = null;
+        });
+    }
+
+    // Reproduce el efecto de mejora sobre la ranura del arma.
+    showWeaponTierUp({ slotIndex, active }) {
+        const slot = slotIndex === 0 ? this.weaponSlot : this.weaponSlot1;
+        const animationKey = active ? 'tier_up_active' : 'tier_up_inactive';
+        const effect = this.scene.add.sprite(slot.x, slot.y, animationKey)
+            .setDisplaySize(64, 64)
+            .setScrollFactor(0)
+            .setDepth(this.uiDepth + 2);
+
+        effect.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => effect.destroy());
+        effect.play(animationKey);
+    }
+
+    // Muestra la moneda obtenida y la desvanece sin modificar el contador.
+    showGoldReward(amount) {
+        const x = this.scene.scale.width - 58;
+        const y = this.scene.scale.height - 96;
+        const rewardText = this.scene.add.text(x, y, `+${amount}`, {
+            fontSize: '16px',
+            color: '#ffe95a',
+            stroke: '#17121b',
+            strokeThickness: 3
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(this.uiDepth + 2);
+
+        this.scene.tweens.add({
+            targets: rewardText,
+            y: y - 32,
+            alpha: 0,
+            duration: 850,
+            ease: 'Cubic.easeOut',
+            onComplete: () => rewardText.destroy()
         });
     }
 

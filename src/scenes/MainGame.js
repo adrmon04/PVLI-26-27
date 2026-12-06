@@ -2,6 +2,7 @@
 import Player from '../Entities/Player/Player.js';
 import Enemy from '../Entities/Enemies/Enemy.js';
 import Upgrade from '../Entities/Upgrades/Upgrade.js';
+import UpgradePreview from '../Entities/Upgrades/UpgradePreview.js';
 
 // ------------------------------------Nivel-----------------------------------------
 import Level from '../World/Level.js';
@@ -25,6 +26,10 @@ import MechanicalKeyboard from '../Entities/Weapons/ShortRange/MechanicalKeyboar
 import CPU from '../Entities/Weapons/ShortRange/CPU.js';
 import HDMICable from '../Entities/Weapons/ShortRange/HDMICable.js';
 import Puzzle from '../World/Puzzle.js';
+
+// Recompensa base por enemigo y probabilidad de duplicarla cuando Suerte está activa.
+const COINS_PER_ENEMY = 1;
+const LUCKY_DOUBLE_COIN_CHANCE = 0.5;
 
 /**
  * Escena principal.
@@ -174,6 +179,18 @@ export default class MainGame extends Phaser.Scene {
             });
         });
 
+        ['Antivirus', 'Overclock', 'Turbo', 'Luck', 'CrackedLicense'].forEach(key => {
+            this.load.image(`${key}_preview`, `Assets/images/upgrades/${key}_preview.png`);
+        });
+
+        ['Antivirus_collected', 'Overclock_collected', 'Turbo_collected', 'Luck_collected', 'CrackedLicense_collected']
+        .forEach(key => {
+            this.load.spritesheet(key, `Assets/images/HUD/${key}.png`, {
+                frameWidth: 48,
+                frameHeight: 48
+            });
+        });
+
         // Efecto de aparición de los enemigos de la oleada 2 (12 frames de 96x96)
         this.load.spritesheet('spawn_effect', 'Assets/images/effects/spawn_effect.png', {
             frameWidth: 96,
@@ -181,14 +198,26 @@ export default class MainGame extends Phaser.Scene {
         });
 
         // Sprites para el puzle
-        this.load.spritesheet('puzzleEntity', 'assets/images/hUD/puzzleEntity.png', {
-            frameWidth: 64, 
+        this.load.spritesheet('puzzleEntity', 'assets/images/HUD/puzzleEntity.png', {
+            frameWidth: 64,
             frameHeight: 64
         });
-        this.load.image('puzzlePanel', 'assets/images/hUD/puzzlePanel.png');
-        this.load.spritesheet('puzzleButtons', 'assets/images/hUD/puzzleButtons.png', {
+
+        this.load.image('puzzlePanel', 'assets/images/HUD/puzzlePanel.png');
+
+        this.load.spritesheet('puzzleButtons', 'assets/images/HUD/puzzleButtons.png', {
             frameWidth: 32,
             frameHeight: 32
+        });
+
+        this.load.spritesheet('tier_up_inactive', 'assets/images/HUD/tierup_inactiva_spritesheet.png', {
+            frameWidth: 48,
+            frameHeight: 48
+        });
+
+        this.load.spritesheet('tier_up_active', 'assets/images/HUD/tierup_activa_spritesheet.png', {
+            frameWidth: 48,
+            frameHeight: 48
         });
     }
 
@@ -218,7 +247,7 @@ export default class MainGame extends Phaser.Scene {
 
         // Creamos el jugador en el PlayerSpawn de la sala de inicio y lo conectamos con todo el nivel
         this.player = new Player(this, this.level.playerStart.x, this.level.playerStart.y);
-        
+
         // Agregacion de entidades(esto se hara en el futuro con una funcion en level)
         this.level.addEntity(this.player);
 
@@ -244,6 +273,7 @@ export default class MainGame extends Phaser.Scene {
 
         //Creamos el HUD
         this.hud = new HUD(this);
+        this.upgradePreview = new UpgradePreview(this);
 
         // Armas iniciales: una de cada tipo, en los WeaponSpawn de la sala de inicio
         this.weapons = [];
@@ -253,6 +283,7 @@ export default class MainGame extends Phaser.Scene {
             }
             else {
                 this.weapons.push(new MechanicalKeyboard(this, spawn.x, spawn.y));
+                this.weapons.push(new MechanicalKeyboard(this, spawn.x + 20, spawn.y));
             }
         }
 
@@ -271,10 +302,10 @@ export default class MainGame extends Phaser.Scene {
             new Upgrade(this, this.player.x - 100, this.player.y - 50, 'CrackedLicense')
         ];
 
-        // Profundidad: las capas de la sala usan 0-2, así que las entidades van por encima
+        // Las mejoras quedan sobre la sala, pero por debajo del jugador.
         this.player.setDepth(3);
         this.weapons.forEach(weapon => weapon.setDepth(4));
-        this.upgrades.forEach(upgrade => upgrade.setDepth(4));
+        this.upgrades.forEach(upgrade => upgrade.setDepth(2.5));
 
         // El daño entre enemigos, jugador y armas se conecta en spawnEnemy, al crear cada enemigo
 
@@ -687,7 +718,7 @@ export default class MainGame extends Phaser.Scene {
             repeat: -1
         });
 
-        // ------------------------------------ANIMACIONES PUZZL-----------------------------------------
+        // ------------------------------------ANIMACIONES PUZZLES-----------------------------------------
         this.anims.create({
             key: "puzzle_entity_on",
             frames: this.anims.generateFrameNumbers("puzzleEntity", { start: 0, end: 3 }),
@@ -699,6 +730,21 @@ export default class MainGame extends Phaser.Scene {
             key: "puzzle_entity_off",
             frames: this.anims.generateFrameNumbers("puzzleEntity", { start: 4, end: 11 }),
             frameRate: 12,
+            repeat: 0
+        });
+
+        // ------------------------------------ANIMACIONES TIER-UPS-----------------------------------------
+        this.anims.create({
+            key: "tier_up_active",
+            frames: this.anims.generateFrameNumbers("tier_up_active", { start: 0, end: 11 }),
+            frameRate: 7,
+            repeat: 0
+        });
+
+        this.anims.create({
+            key: "tier_up_inactive",
+            frames: this.anims.generateFrameNumbers("tier_up_inactive", { start: 0, end: 11 }),
+            frameRate: 7,
             repeat: 0
         });
 
@@ -738,6 +784,41 @@ export default class MainGame extends Phaser.Scene {
             repeat: -1
         });
 
+        this.anims.create({
+            key: "Antivirus_collected",
+            frames: this.anims.generateFrameNumbers("Antivirus_collected", { start: 0, end: 15 }),
+            frameRate: 10,
+            repeat: 0
+        });
+
+        this.anims.create({
+            key: "Overclock_collected",
+            frames: this.anims.generateFrameNumbers("Overclock_collected", { start: 0, end: 15 }),
+            frameRate: 10,
+            repeat: 0
+        });
+
+        this.anims.create({
+            key: "Luck_collected",
+            frames: this.anims.generateFrameNumbers("Luck_collected", { start: 0, end: 15 }),
+            frameRate: 10,
+            repeat: 0
+        });
+
+        this.anims.create({
+            key: "CrackedLicense_collected",
+            frames: this.anims.generateFrameNumbers("CrackedLicense_collected", { start: 0, end: 15 }),
+            frameRate: 10,
+            repeat: 0
+        });
+
+        this.anims.create({
+            key: "Turbo_collected",
+            frames: this.anims.generateFrameNumbers("Turbo_collected", { start: 0, end: 15 }),
+            frameRate: 10,
+            repeat: 0
+        });
+
         // ------------------------------------ANIMACIÓN APARICIÓN ENEMIGOS-----------------------------------------
         this.anims.create({
             key: 'spawn_effect',
@@ -749,9 +830,25 @@ export default class MainGame extends Phaser.Scene {
         // Primera oleada de cada sala, congelada hasta que entre el jugador.
         // Va al final porque los enemigos usan las animaciones creadas justo arriba
         this.level.spawnFirstWaves((name, x, y) => this.spawnEnemy(name, x, y));
+
+        // Atajo temporal para probar la tienda sin depender del flujo de niveles.
+        if (params.get('debugShop') === '1') {
+            const openShopForTesting = (event) => {
+                if (event.code !== 'F2' || this.scene.isPaused('MainGame')) return;
+
+                event.preventDefault();
+                // Mantiene MainGame activa pero pausada para que la tienda use su jugador e inventario.
+                this.scene.launch('ShopScene', { previousScene: 'MainGame' });
+                this.scene.pause();
+            };
+            window.addEventListener('keydown', openShopForTesting, true);
+            this.events.once('shutdown', () => {
+                window.removeEventListener('keydown', openShopForTesting, true);
+            });
+        }
     }
 
-        
+
     // Actualiza la escena en cada frame.
     update() {
         // Si el jugador ha muerto ya está destruido (sin body): se cambia de escena
@@ -763,6 +860,8 @@ export default class MainGame extends Phaser.Scene {
 
         if (this.hud && this.player) {
             const target = this.getInteractuableTarget();
+            if (target instanceof Upgrade) this.upgradePreview.show(target.imgKey);
+            else this.upgradePreview.hide();
             this.hud.update(this.player, target);
         }
 
@@ -789,12 +888,50 @@ export default class MainGame extends Phaser.Scene {
         return null;
     }
 
+    /**
+     * Construye un arma a partir del ID del catálogo de tienda.
+     * Los proyectiles de armas a distancia se registran con el nivel para que respeten sus muros.
+     */
+    createWeapon(name, x, y) {
+        let weapon;
+        switch (name) {
+            case 'MechanicalKeyboard':
+                weapon = new MechanicalKeyboard(this, x, y);
+                break;
+            case 'CPU':
+                weapon = new CPU(this, x, y);
+                break;
+            case 'HDMICable':
+                weapon = new HDMICable(this, x, y);
+                break;
+            case 'CommandUSB':
+                weapon = new CommandUSB(this, x, y);
+                break;
+            case 'PortablePrinter':
+                weapon = new PortablePrinter(this, x, y);
+                break;
+            case 'Router':
+                weapon = new Router(this, x, y);
+                break;
+            default:
+                console.error('Arma desconocida en la tienda:', name);
+                return null;
+        }
+
+        if (weapon instanceof LongRangeWeapon) {
+            this.level.addProjectiles(weapon.proyectiles);
+        }
+        return weapon;
+    }
+
     // Crea un enemigo y lo conecta con el jugador y las armas. La llama Room al lanzar una oleada.
     // Devuelve el enemigo para que la sala lo cuente y lo haga chocar con sus muros
     spawnEnemy(name, x, y) {
         const enemy = this.createEnemy(name, x, y);
         enemy.setDepth(3);
         this.enemies.push(enemy);
+        // La recompensa se concede solo cuando el enemigo anuncia su primera muerte.
+        enemy.once('death', () => this.rewardEnemy());
 
         // El daño se comprueba con las hurtboxes (cubren el dibujo), no con los body (que van en los pies).
         // Owner es la entidad a la que pertenece cada hurtbox
@@ -837,6 +974,15 @@ export default class MainGame extends Phaser.Scene {
         }
 
         return enemy;
+    }
+
+    // Da una moneda base; Suerte tiene una probabilidad del 50 % de duplicar esa recompensa.
+    rewardEnemy() {
+        const coinsEarned = this.player.lucky && Math.random() < LUCKY_DOUBLE_COIN_CHANCE
+            ? COINS_PER_ENEMY * 2
+            : COINS_PER_ENEMY;
+        this.player.gold += coinsEarned;
+        this.hud.showGoldReward(coinsEarned);
     }
 
     getInteractuableTarget() {

@@ -12,13 +12,18 @@ const FIRST_BUTTON_Y = -25;
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const toColor = (hex) => Phaser.Display.Color.HexStringToColor(hex).color;
 
-// Las mismas esquinas cortadas que .panel en el CSS
-const panelShape = (w, h, c) => [
-    { x: -w / 2 + c, y: -h / 2 }, { x: w / 2 - c, y: -h / 2 },
-    { x: w / 2, y: -h / 2 + c }, { x: w / 2, y: h / 2 - c },
-    { x: w / 2 - c, y: h / 2 }, { x: -w / 2 + c, y: h / 2 },
-    { x: -w / 2, y: h / 2 - c }, { x: -w / 2, y: -h / 2 + c }
-];
+const cutShape = (w, h, c, button = false) => button
+    ? [
+        { x: -w / 2 + c, y: -h / 2 }, { x: w / 2, y: -h / 2 },
+        { x: w / 2, y: h / 2 - c }, { x: w / 2 - c, y: h / 2 },
+        { x: -w / 2, y: h / 2 }, { x: -w / 2, y: -h / 2 + c }
+    ]
+    : [
+        { x: -w / 2 + c, y: -h / 2 }, { x: w / 2 - c, y: -h / 2 },
+        { x: w / 2, y: -h / 2 + c }, { x: w / 2, y: h / 2 - c },
+        { x: w / 2 - c, y: h / 2 }, { x: -w / 2 + c, y: h / 2 },
+        { x: -w / 2, y: h / 2 - c }, { x: -w / 2, y: -h / 2 + c }
+    ];
 
 // Las mismas esquinas cortadas que .fullscreen-btn en el CSS
 const buttonShape = (w, h, c) => [
@@ -28,7 +33,7 @@ const buttonShape = (w, h, c) => [
 ];
 
 /**
- * Menú de pausa. Se lanza encima de MainGame, que queda congelada pero visible de fondo.
+ * Menú de pausa. Se lanza encima de la escena activa, que queda visible de fondo.
  * El CSS no se aplica a lo que se dibuja en el canvas, así que los colores y las fuentes
  * Se leen de las variables de css/game.css.
  * @extends Phaser.Scene
@@ -38,6 +43,11 @@ export default class PauseMenu extends Phaser.Scene {
     // Inicializa los datos de la instancia.
     constructor() {
         super({ key: 'PauseMenu' });
+    }
+
+    init(data = {}) {
+        // Guarda qué escena estaba pausada para que CONTINUAR vuelva a la partida o a la tienda.
+        this.previousScene = data.previousScene ?? 'MainGame';
     }
 
     // Construye los elementos de la escena.
@@ -103,7 +113,8 @@ export default class PauseMenu extends Phaser.Scene {
         const right = PANEL_WIDTH / 2;
         const top = -PANEL_HEIGHT / 2;
         const bottom = PANEL_HEIGHT / 2;
-        const shape = panelShape(PANEL_WIDTH, PANEL_HEIGHT, PANEL_CUT);
+        // Reutiliza la forma de esquinas cortadas definida para los paneles del menú.
+        const shape = cutShape(PANEL_WIDTH, PANEL_HEIGHT, PANEL_CUT);
 
         const background = this.add.graphics();
         background.fillStyle(toColor(panel), 0.94);
@@ -240,14 +251,17 @@ export default class PauseMenu extends Phaser.Scene {
     // Gestiona resumeGame.
     resumeGame() {
         this.sound.resumeAll();
-        this.scene.resume('MainGame');
+        // Reactiva la escena que abrió la pausa y luego elimina el menú superpuesto.
+        this.scene.resume(this.previousScene);
         this.scene.stop();
     }
 
     // Los sonidos son globales: si no se paran, los pausados quedarían pendientes en la siguiente partida
     leaveTo(sceneKey) {
         this.sound.stopAll();
+        // Cierra ambas escenas de juego para que ninguna quede activa bajo el menú destino.
         this.scene.stop('MainGame');
+        this.scene.stop('ShopScene');
         this.scene.start(sceneKey);
     }
 

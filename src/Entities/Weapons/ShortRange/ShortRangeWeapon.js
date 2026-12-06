@@ -60,7 +60,9 @@ export default class ShortRangeWeapon extends Weapon {
 
         // Llamamos al método preUpdate de Weapon
         super.preUpdate(t, dt);
-        
+
+        if (!this.body) return;
+
         // Si la hitbox del arma es activada por la animación
         if (this.body.enable) {
 
