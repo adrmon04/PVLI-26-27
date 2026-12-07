@@ -113,7 +113,7 @@ flowchart TD
 | Hover del ratón | Dirección de los ataques del jugador |
 | Click izquierdo | Atacar (mantener pulsado para ataques continuos) / Seleccionar en menús |
 | Click derecho | Cambiar de arma |
-| Esc | Menú/Pausar |
+| Tab | Menú/Pausar |
 
 **Mando:**
 
@@ -346,7 +346,7 @@ Todos los menús mantienen la estética de terminal/sistema operativo corrupto: 
 
 > *[Boceto: pantalla negra con un recuadro grande etiquetado "ARTE" y, debajo, cinco botones: JUGAR, CONTROLES, OPCIONES, CRÉDITOS, SALIR.]*
 
-**Menú de pausa** (tecla Esc / botón Start). Detiene el juego y muestra: Reanudar, Controles, Opciones, Abandonar partida. Puede incluir además una pestaña con las mejoras obtenidas y las estadísticas actuales del personaje, a modo de hoja de personaje.
+**Menú de pausa** (tecla Tab / botón Start). Detiene el juego y muestra: Reanudar, Controles, Opciones, Abandonar partida. Puede incluir además una pestaña con las mejoras obtenidas y las estadísticas actuales del personaje, a modo de hoja de personaje.
 
 > *[Boceto: pantalla negra con cinco botones apilados: REANUDAR, ESTADÍSTICAS, CONTROLES, OPCIONES, ABANDONAR PARTIDA.]*
 

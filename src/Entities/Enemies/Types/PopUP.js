@@ -67,6 +67,8 @@ export default class Popup extends Enemy {
         // Llamamos al preUpdate de la clase padre
         super.preUpdate(t, dt);
 
+        if (this.isDead) return;
+
         // Si el jugador se encuentra fuera del rango del Pop-up se mantiene quieto y reproduce su
         // Animación de 'hidden'
         if (this.hidden && Phaser.Math.Distance.Between(this.x, this.y, this.player.x, this.player.y) > this.detectionRange) {

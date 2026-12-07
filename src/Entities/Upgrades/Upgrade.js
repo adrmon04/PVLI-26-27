@@ -38,12 +38,7 @@ export default class Upgrade extends Phaser.GameObjects.Sprite {
         const bounds = this.getBounds();
         if (Phaser.Input.Keyboard.JustDown(this.keys.E)) {
             this.applyUpgrade();
-            
-            const collectedEffect = this.scene.add.sprite(player.x, player.y - 30, `${this.imgKey}_collected`)
-                .setScale(0.75)
-                .setDepth(this.depth + 1);
-            collectedEffect.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => collectedEffect.destroy());
-            collectedEffect.play(`${this.imgKey}_collected`);
+            Upgrade.playCollectedEffect(this.scene, player.x, player.y - 30, this.imgKey, this.depth + 1);
 
             this.destroy();
         }
@@ -88,5 +83,14 @@ export default class Upgrade extends Phaser.GameObjects.Sprite {
         }
 
         player.showStats();
+    }
+
+    static playCollectedEffect(scene, x, y, upgradeId, depth = 0) {
+        const animationKey = `${upgradeId}_collected`;
+        const effect = scene.add.sprite(x, y, animationKey)
+            .setScale(0.75)
+            .setDepth(depth);
+        effect.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => effect.destroy());
+        effect.play(animationKey);
     }
 }

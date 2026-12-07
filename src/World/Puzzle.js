@@ -9,65 +9,65 @@ const PUZZLES = [
     {
         question: 'En C++, ¿qué permite hacer una referencia pasada como parámetro?',
         answers: [
-            { text: 'Trabajar con la variable original sin copiarla', correct: true },
             { text: 'Crear siempre una copia independiente', correct: false },
-            { text: 'Reservar memoria dinámica automáticamente', correct: false }
+            { text: 'Reservar memoria dinámica automáticamente', correct: false },
+            { text: 'Trabajar con la variable original sin copiarla', correct: true }
         ]
     },
     {
         question: '¿Para qué se utiliza un constructor en una clase de C++?',
         answers: [
+            { text: 'Convertir un objeto en una clase', correct: false },
             { text: 'Inicializar un objeto cuando se crea', correct: true },
-            { text: 'Liberar los recursos al destruir el objeto', correct: false },
-            { text: 'Convertir un objeto en una clase', correct: false }
+            { text: 'Liberar los recursos al destruir el objeto', correct: false }
         ]
     },
     {
         question: '¿Qué operador se utiliza para acceder a un miembro mediante un puntero?',
         answers: [
-            { text: '`->`', correct: true },
             { text: '`::`', correct: false },
+            { text: '`->`', correct: true },
             { text: '`&`', correct: false }
         ]
     },
     {
         question: '¿Qué principio de POO consiste en ocultar los detalles internos de una clase?',
         answers: [
+            { text: 'Compilación', correct: false },
             { text: 'Encapsulación', correct: true },
-            { text: 'Recursión', correct: false },
-            { text: 'Compilación', correct: false }
+            { text: 'Recursión', correct: false }
         ]
     },
     {
         question: '¿Qué permite una función o clase plantilla (template) en C++?',
         answers: [
-            { text: 'Definir código reutilizable para distintos tipos', correct: true },
+            { text: 'Evitar que una clase tenga miembros', correct: false },
             { text: 'Ejecutar una función en paralelo automáticamente', correct: false },
-            { text: 'Evitar que una clase tenga miembros', correct: false }
+            { text: 'Definir código reutilizable para distintos tipos', correct: true }
         ]
     },
     {
         question: '¿Qué relación establece la herencia entre una clase derivada y una base?',
         answers: [
             { text: 'La derivada puede especializar y extender la clase base', correct: true },
-            { text: 'La clase base se convierte en una instancia de la derivada', correct: false },
-            { text: 'Ambas clases dejan de poder tener métodos', correct: false }
+            { text: 'Ambas clases dejan de poder tener métodos', correct: false },
+            { text: 'La clase base se convierte en una instancia de la derivada', correct: false }
         ]
     },
     {
         question: '¿Qué hace que una llamada a un método virtual sea polimórfica?',
         answers: [
-            { text: 'Permite ejecutar la implementación correspondiente al tipo real del objeto', correct: true },
             { text: 'Convierte el método en una variable global', correct: false },
-            { text: 'Impide que las clases derivadas redefinan el método', correct: false }
+            { text: 'Impide que las clases derivadas redefinan el método', correct: false },
+            { text: 'Permite ejecutar la implementación correspondiente al tipo real del objeto', correct: true }
         ]
     },
     {
         question: '¿Por qué suele declararse virtual el destructor de una clase base?',
         answers: [
+            { text: 'Para llamar al destructor varias veces', correct: false },
             { text: 'Para destruir correctamente objetos derivados a través de un puntero base', correct: true },
-            { text: 'Para impedir que se creen objetos de la clase base', correct: false },
-            { text: 'Para llamar al destructor varias veces', correct: false }
+            { text: 'Para impedir que se creen objetos de la clase base', correct: false }
         ]
     },
     {
@@ -81,41 +81,41 @@ const PUZZLES = [
     {
         question: 'En SDL, ¿qué representa una textura usada para dibujar?',
         answers: [
-            { text: 'Un recurso gráfico que puede copiarse al renderizador', correct: true },
             { text: 'Una lista de eventos de teclado', correct: false },
+            { text: 'Un recurso gráfico que puede copiarse al renderizador', correct: true },
             { text: 'Un objeto que controla la lógica de colisiones', correct: false }
         ]
     },
     {
         question: '¿Para qué se mide el tiempo entre fotogramas (delta time) en un juego?',
         answers: [
-            { text: 'Actualizar el movimiento de forma consistente aunque varíen los FPS', correct: true },
+            { text: 'Determinar qué tecla debe pulsarse', correct: false },
             { text: 'Aumentar automáticamente la resolución de las texturas', correct: false },
-            { text: 'Determinar qué tecla debe pulsarse', correct: false }
+            { text: 'Actualizar el movimiento de forma consistente aunque varíen los FPS', correct: true }
         ]
     },
     {
         question: '¿Qué describe una máquina de estados en un videojuego?',
         answers: [
             { text: 'Un conjunto de estados y reglas para cambiar entre ellos', correct: true },
-            { text: 'Una lista ordenada de texturas cargadas', correct: false },
-            { text: 'Un sistema que compila cada nivel por separado', correct: false }
+            { text: 'Un sistema que compila cada nivel por separado', correct: false },
+            { text: 'Una lista ordenada de texturas cargadas', correct: false }
         ]
     },
     {
         question: '¿Qué ventaja aporta separar lógica, presentación y gestión de estados?',
         answers: [
-            { text: 'Reduce el acoplamiento y facilita mantener cada parte', correct: true },
             { text: 'Obliga a duplicar el código de cada pantalla', correct: false },
+            { text: 'Reduce el acoplamiento y facilita mantener cada parte', correct: true },
             { text: 'Hace innecesario gestionar los recursos', correct: false }
         ]
     },
     {
         question: '¿Qué es un callback en la programación de videojuegos?',
         answers: [
-            { text: 'Una función que se proporciona para ejecutarse en respuesta a un evento o llamada', correct: true },
+            { text: 'Una textura que se dibuja al final de cada fotograma', correct: false },
             { text: 'Una clase que solo puede contener datos', correct: false },
-            { text: 'Una textura que se dibuja al final de cada fotograma', correct: false }
+            { text: 'Una función que se proporciona para ejecutarse en respuesta a un evento o llamada', correct: true }
         ]
     },
     {
@@ -129,40 +129,40 @@ const PUZZLES = [
     {
         question: '¿Qué garantiza `std::unique_ptr` respecto al objeto que administra?',
         answers: [
-            { text: 'Tiene un único propietario y lo libera al destruirse', correct: true },
             { text: 'Permite siempre varios propietarios independientes', correct: false },
-            { text: 'Nunca libera la memoria del objeto', correct: false }
+            { text: 'Nunca libera la memoria del objeto', correct: false },
+            { text: 'Tiene un único propietario y lo libera al destruirse', correct: true }
         ]
     },
     {
         question: '¿Cuándo se libera el objeto administrado por `std::shared_ptr`?',
         answers: [
+            { text: 'Únicamente al cerrar el sistema operativo', correct: false },
             { text: 'Cuando desaparece el último propietario compartido', correct: true },
-            { text: 'Cada vez que se copia el puntero', correct: false },
-            { text: 'Únicamente al cerrar el sistema operativo', correct: false }
+            { text: 'Cada vez que se copia el puntero', correct: false }
         ]
     },
     {
         question: '¿Qué responsabilidad tiene el bucle principal de un juego?',
         answers: [
             { text: 'Procesar eventos, actualizar la lógica y dibujar los fotogramas', correct: true },
-            { text: 'Ejecutar una única vez al iniciar y terminar el juego', correct: false },
-            { text: 'Gestionar exclusivamente la carga de archivos de audio', correct: false }
+            { text: 'Gestionar exclusivamente la carga de archivos de audio', correct: false },
+            { text: 'Ejecutar una única vez al iniciar y terminar el juego', correct: false }
         ]
     },
     {
         question: '¿Qué significa que un estado del juego realice una transición?',
         answers: [
-            { text: 'Que el control pasa a otro estado, como de menú a partida', correct: true },
+            { text: 'Que todos los objetos del juego cambian de tipo', correct: false },
             { text: 'Que se reinicia obligatoriamente el ordenador', correct: false },
-            { text: 'Que todos los objetos del juego cambian de tipo', correct: false }
+            { text: 'Que el control pasa a otro estado, como de menú a partida', correct: true }
         ]
     },
     {
         question: '¿Qué se busca al usar RAII para gestionar recursos en C++?',
         answers: [
-            { text: 'Vincular la adquisición y liberación del recurso al ciclo de vida de un objeto', correct: true },
             { text: 'Mantener los recursos reservados durante toda la ejecución', correct: false },
+            { text: 'Vincular la adquisición y liberación del recurso al ciclo de vida de un objeto', correct: true },
             { text: 'Sustituir todas las clases por funciones globales', correct: false }
         ]
     }

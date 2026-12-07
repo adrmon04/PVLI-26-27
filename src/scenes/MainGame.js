@@ -203,9 +203,9 @@ export default class MainGame extends Phaser.Scene {
             frameHeight: 64
         });
 
-        this.load.image('puzzlePanel', 'assets/images/HUD/puzzlePanel.png');
+        this.load.image('puzzlePanel', 'Assets/images/puzzle/puzzlePanel.png');
 
-        this.load.spritesheet('puzzleButtons', 'assets/images/HUD/puzzleButtons.png', {
+        this.load.spritesheet('puzzleButtons', 'Assets/images/puzzle/puzzleButtons.png', {
             frameWidth: 32,
             frameHeight: 32
         });
@@ -218,6 +218,12 @@ export default class MainGame extends Phaser.Scene {
         this.load.spritesheet('tier_up_active', 'assets/images/HUD/tierup_activa_spritesheet.png', {
             frameWidth: 48,
             frameHeight: 48
+        });
+
+        // SpriteSheet para la interfaz de recompensa
+        this.load.spritesheet('rewardCard', 'assets/images/rewards_menu/rewardCard.png', {
+            frameWidth: 136,
+            frameHeight: 224
         });
     }
 
@@ -232,17 +238,23 @@ export default class MainGame extends Phaser.Scene {
         console.log('Semilla del nivel:', seed);
         this.level = new Level(this, seed);
 
-        const pauseOnEscape = (event) => {
-            if (event.code !== 'Escape' || this.scene.isPaused('MainGame')) return;
+        // Capturamos el evento que se genera al completar una sala y mostramos la interfaz
+        this.events.on('roomCleared', () => {
+            this.scene.launch('RewardsMenu');
+            this.scene.pause(this);
+        });
+
+        const pauseOnTab = (event) => {
+            if (event.code !== 'Tab' || this.scene.isPaused('MainGame')) return;
 
             event.preventDefault();
             this.sound.pauseAll();
             this.scene.launch('PauseMenu');
             this.scene.pause();
         };
-        window.addEventListener('keydown', pauseOnEscape, true);
+        window.addEventListener('keydown', pauseOnTab, true);
         this.events.once('shutdown', () => {
-            window.removeEventListener('keydown', pauseOnEscape, true);
+            window.removeEventListener('keydown', pauseOnTab, true);
         });
 
         // Creamos el jugador en el PlayerSpawn de la sala de inicio y lo conectamos con todo el nivel
@@ -1041,9 +1053,35 @@ export default class MainGame extends Phaser.Scene {
                 break;
         }
         this.weapons.push(weapon);
-        if (weapon instanceof LongRangeWeapon) {
-            this.level.addProjectiles(weapon.proyectiles);
-        }
         weapon.setDepth(4);
+        
+        // Activamos las colisiones con los enemigos como hacemos en el método spawnEnemy
+        for (const enemy of this.enemies) {
+            if (weapon instanceof ShortRangeWeapon) {
+                this.physics.add.overlap(enemy.hurtbox, weapon, (enemyBox, hitWeapon) => {
+                    if (!hitWeapon.enemiesAffectedByHit.has(enemyBox.owner)) {
+                        hitWeapon.enemiesAffectedByHit.add(enemyBox.owner);
+                        enemyBox.owner.takeDamage(hitWeapon.damage);
+                    }
+                });
+            }
+            else {
+                this.level.addProjectiles(weapon.proyectiles);
+                this.physics.add.overlap(enemy.hurtbox, weapon.proyectiles, (enemyBox, proyectile) => {
+                    enemyBox.owner.takeDamage(proyectile.getData('damage'));
+                    if (proyectile.enemiesPenetrated <= 0) proyectile.destroy();
+                    else proyectile.enemiesPenetrated--;
+                });
+            }
+        }
+    }
+
+    /**
+     * Método que aplica la mejora seleccionada por el jugador sobre este
+     * @param {string} upgrade - Mejora que se va a aplicar 
+     */
+    applyReward(upgrade) {
+        Upgrade.applyToPlayer(this.player, upgrade);
+        Upgrade.playCollectedEffect(this, this.player.x, this.player.y, upgrade, this.player.depth + 1);
     }
 }

@@ -96,9 +96,9 @@ export default class ShopScene extends Phaser.Scene {
         this.createAvatar();
         this.createInterface();
 
-        // Escape superpone la pausa a la tienda y deja la partida anfitriona intacta.
-        const closeOnEscape = (event) => {
-            if (event.code !== 'Escape' || this.scene.isPaused('ShopScene')) return;
+        // Tab superpone la pausa a la tienda y deja la partida anfitriona intacta.
+        const pauseOnTab = (event) => {
+            if (event.code !== 'Tab' || this.scene.isPaused('ShopScene')) return;
             event.preventDefault();
             this.sound.pauseAll();
             this.scene.launch('PauseMenu', { previousScene: 'ShopScene' });
@@ -106,9 +106,9 @@ export default class ShopScene extends Phaser.Scene {
             this.scene.bringToTop('PauseMenu');
             this.scene.pause();
         };
-        window.addEventListener('keydown', closeOnEscape, true);
+        window.addEventListener('keydown', pauseOnTab, true);
         this.events.once('shutdown', () => {
-            window.removeEventListener('keydown', closeOnEscape, true);
+            window.removeEventListener('keydown', pauseOnTab, true);
         });
     }
 

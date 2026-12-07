@@ -93,15 +93,15 @@ export default class PauseMenu extends Phaser.Scene {
         this.refreshTextsWhenFontsLoad();
         this.playIntro();
 
-        const resumeOnEscape = (event) => {
-            if (event.code !== 'Escape') return;
+        const resumeOnTab = (event) => {
+            if (event.code !== 'Tab') return;
 
             event.preventDefault();
             this.resumeGame();
         };
-        window.addEventListener('keydown', resumeOnEscape, true);
+        window.addEventListener('keydown', resumeOnTab, true);
         this.events.once('shutdown', () => {
-            window.removeEventListener('keydown', resumeOnEscape, true);
+            window.removeEventListener('keydown', resumeOnTab, true);
         });
     }
 

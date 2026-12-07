@@ -12,8 +12,6 @@ const PUZZLE_BUTTONS_IMAGEKEY = 'puzzleButtons';
 export default class PuzzleMenu extends Phaser.Scene {
     constructor() {
         super({ key: 'PuzzleMenu' });
-
-        this.buttons = []; // Array que contendrá todos los botones
     }
 
     // Recibe el puzle elegido y el estado de uso del puzle
@@ -26,6 +24,8 @@ export default class PuzzleMenu extends Phaser.Scene {
     // Creamos el panel del puzle y colocamos la pregunta dentro de su área superior
     create() {
         
+        this.buttons = []; // Array que contendrá todos los botones
+
         const width = this.scale.width;
         const height = this.scale.height;
 
