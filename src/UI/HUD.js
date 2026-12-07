@@ -69,7 +69,6 @@ export default class HUD {
             });
         }
 
-        
         // Moneda animada y contador en la esquina inferior derecha.
         this.coinIcon = fijarEnPantalla(
             scene.add.sprite(scene.scale.width - 58, scene.scale.height - 60, 'hudCoin')
@@ -92,6 +91,8 @@ export default class HUD {
             scene.add.rectangle(scene.scale.width - 50, scene.scale.height - 60, 58, 32, 0x202020),
             1
         ).setOrigin(0.5).setDepth(this.uiDepth - 1);
+        this.lastGold = null;
+        this.upgradeIcons = new Map();
     }
 
     // Actualiza la escena en cada frame.
@@ -99,8 +100,28 @@ export default class HUD {
         // Llama al update de battery para cambiar la vida
         this.BatteryBar.update(player);
 
-        // Refleja en pantalla las monedas actuales del jugador.
-        this.coinText.setText(String(player.gold || 0));
+        // Actualiza el contador y aplica el glitch solo cuando cambia la cantidad.
+        const gold = player.gold || 0;
+        this.coinText.setText(String(gold));
+
+        if (this.lastGold !== null && gold !== this.lastGold) {
+            this.scene.Glitch({
+                x: this.coinTextPanel.x - this.coinTextPanel.width / 2,
+                y: this.coinTextPanel.y - this.coinTextPanel.height / 2,
+                width: this.coinTextPanel.width,
+                height: this.coinTextPanel.height,
+                duration: 250,
+                interval: 35,
+                bandCount: 5,
+                overlayAlpha: 0.22,
+                bandAlpha: 0.85,
+                depth: this.uiDepth + 1
+            });
+        }
+
+        this.updateUpgradeIcons(player);
+
+        this.lastGold = gold;
 
         // Metodo auxiliar para que se updateen los iconos de arma
         this.updateWeaponIcons(player);
@@ -108,6 +129,54 @@ export default class HUD {
         // Metodo que muestra un icono de interactuar cuando se pueda
         this.showInteractIcon(target);
 
+    }
+
+    updateUpgradeIcons(player) {
+        const mostrarIcono = (upgradeId, index, y) => {
+            let icons = this.upgradeIcons.get(upgradeId);
+
+            if (!icons) {
+                icons = [];
+                this.upgradeIcons.set(upgradeId, icons);
+            }
+
+            if (!icons[index]) {
+                icons.push(
+                    this.scene.add.image(0, y, `${upgradeId}_hud`)
+                        .setDisplaySize(32, 32)
+                        .setScrollFactor(0)
+                        .setDepth(this.uiDepth)
+                );
+            }
+
+            icons[index].setPosition(this.scene.scale.width - 30 - index * 30, y);
+        };
+
+        let posAntivirus = 0, posTurbo = 0, posOverclock = 0, posLuck = 0, posCrackedLicense = 0;
+        for (const upgradeId of player.upgradeList || []) {
+            switch (upgradeId) {
+                case 'Antivirus':
+                    mostrarIcono(upgradeId, posAntivirus / 30, 100);
+                    posAntivirus += 30;
+                    break;
+                case 'Turbo':
+                    mostrarIcono(upgradeId, posTurbo / 30, 150);
+                    posTurbo += 30;
+                    break;
+                case 'Overclock':
+                    mostrarIcono(upgradeId, posOverclock / 30, 200);
+                    posOverclock += 30;
+                    break;
+                case 'Luck':
+                    mostrarIcono(upgradeId, posLuck / 30, 250);
+                    posLuck += 30;
+                    break;
+                case 'CrackedLicense':
+                    mostrarIcono(upgradeId, posCrackedLicense / 30, 300);
+                    posCrackedLicense += 30;
+                    break;
+            }
+        }
     }
 
     // Metodo que le llegan dos armas y las pone visibles en el hud
@@ -185,8 +254,8 @@ export default class HUD {
     }
 
     // SetWeapon pone el frame de inicio de cada arma en el frame correspondiente de la imagen usada
-    setWeapon(string){
-        switch(string){
+    setWeapon(string) {
+        switch (string) {
             case 'MechanicalKeyboard': return 0;
             case 'CPU': return 4;
             case 'HDMICable': return 8;
@@ -198,8 +267,8 @@ export default class HUD {
     }
 
     // Muestra el icono de interactuar
-    showInteractIcon(target){
-        if(!target){
+    showInteractIcon(target) {
+        if (!target) {
             this.interactIcon.setVisible(false);
             return;
         }
@@ -264,5 +333,4 @@ export default class HUD {
             onComplete: () => rewardText.destroy()
         });
     }
-
 }
