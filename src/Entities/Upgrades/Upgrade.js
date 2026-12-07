@@ -1,6 +1,6 @@
 const HEALTH_GAIN = 20;
 const DAMAGE_GAIN = 5;
-const ATTACK_SPEED_GAIN = 10;
+const ATTACK_SPEED_GAIN = 1.1;
 const SHOP_DISCOUNT_GAIN = 0.1;
 const UPGRADE_SCALE = 0.5;
 const PICKUP_RADIUS = 30;
@@ -76,7 +76,7 @@ export default class Upgrade extends Phaser.GameObjects.Sprite {
                 player.upgradeList.push(upgradeId);
                 break;
             case 'Turbo':
-                player.attackSpeed += ATTACK_SPEED_GAIN;
+                player.attackSpeed *= ATTACK_SPEED_GAIN;
                 player.upgradeList.push(upgradeId);
                 break;
             case 'CrackedLicense':

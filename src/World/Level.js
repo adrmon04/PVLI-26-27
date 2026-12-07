@@ -41,7 +41,7 @@ const CATALOG = {
     combat: ['Sala_01_Aula_Profesor', 'Sala_02_CampoMinado_PopUp', 'Sala_03_Espiral_Bugs', 'Sala_04_Racks_Spambot',
         'Sala_05_Almacen_Troyano', 'Sala_06_Pasillos_PopUp', 'Sala_07_Anillo_Profesor', 'Sala_08_Servidores',
         'Sala_09_Laboratorio_Troyano', 'Sala_10_Estudio'],
-    puzzle: [],
+    puzzle: ['Sala_Puzle_01_Terminal'],
 };
 
 // Mismo identificador de casilla que en LevelGenerator

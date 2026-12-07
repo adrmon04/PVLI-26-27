@@ -168,7 +168,7 @@ export default class Weapon extends Phaser.GameObjects.Sprite {
 
     // Indica si ha pasado el tiempo suficiente desde el último ataque
     canFire(t, player) {
-        return this.attackSpeed > 0 && t - this.lastFireTime >= 700 / this.attackSpeed * player.attackSpeed;
+        return this.attackSpeed > 0 && t - this.lastFireTime >= 700 / (this.attackSpeed * player.attackSpeed);
     }
 
     // Indica si se está reproduciendo la animación de ataque
