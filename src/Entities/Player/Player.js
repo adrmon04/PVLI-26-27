@@ -46,6 +46,7 @@ export default class Player extends Entity {
         this.gold = 0;
         this.shopDiscount = 0;
         this.lucky = false;
+        this.upgradeList = [];
         this.lastDirection = "right";
 
         // Creamos el objeto keys para saber cuando se han pulsado las teclas W, A, S y D

@@ -183,13 +183,17 @@ export default class MainGame extends Phaser.Scene {
             this.load.image(`${key}_preview`, `Assets/images/upgrades/${key}_preview.png`);
         });
 
-        ['Antivirus_collected', 'Overclock_collected', 'Turbo_collected', 'Luck_collected', 'CrackedLicense_collected']
-        .forEach(key => {
-            this.load.spritesheet(key, `Assets/images/HUD/${key}.png`, {
-                frameWidth: 48,
-                frameHeight: 48
-            });
+        ['Antivirus', 'Overclock', 'Turbo', 'Luck', 'CrackedLicense'].forEach(key => {
+            this.load.image(`${key}_hud`, `Assets/images/upgrades/${key}_hud.png`);
         });
+
+        ['Antivirus_collected', 'Overclock_collected', 'Turbo_collected', 'Luck_collected', 'CrackedLicense_collected']
+            .forEach(key => {
+                this.load.spritesheet(key, `Assets/images/HUD/${key}.png`, {
+                    frameWidth: 48,
+                    frameHeight: 48
+                });
+            });
 
         // Efecto de aparición de los enemigos de la oleada 2 (12 frames de 96x96)
         this.load.spritesheet('spawn_effect', 'Assets/images/effects/spawn_effect.png', {
@@ -272,9 +276,6 @@ export default class MainGame extends Phaser.Scene {
         this.puzzles.forEach(puzzle => {
             this.physics.add.collider(this.player, puzzle);
         });
-
-        // Los enemigos los crean las salas al entrar el jugador (ver spawnEnemy)
-        this.enemies = [];
 
         // RoundPixels = true para que la cámara no dibuje en posiciones decimales
         this.cameras.main.startFollow(this.player, true);
@@ -1083,5 +1084,80 @@ export default class MainGame extends Phaser.Scene {
     applyReward(upgrade) {
         Upgrade.applyToPlayer(this.player, upgrade);
         Upgrade.playCollectedEffect(this, this.player.x, this.player.y, upgrade, this.player.depth + 1);
+    }
+
+    Glitch(options = {}) {
+        const {
+            x = 0,
+            y = 0,
+            colors = [0xff2d95, 0x00e5ff, 0x5dff3a],
+            bandCount = 4,
+            duration = 100,
+            interval = 35,
+            overlayAlpha = 0.1,
+            bandAlpha = 0.35,
+            depth = 900
+        } = options;
+
+        const width = options.width === undefined ? this.scale.width : options.width;
+        const height = options.height === undefined ? this.scale.height : options.height;
+
+        if (this.glitchEvent) {
+            this.glitchEvent.remove(false);
+            this.glitchEvent = null;
+        }
+
+        if (this.glitchObjects) {
+            this.glitchObjects.forEach((object) => object.destroy());
+        }
+
+        const overlay = this.add.rectangle(x, y, width, height, colors[0], overlayAlpha)
+            .setOrigin(0)
+            .setScrollFactor(0)
+            .setDepth(depth);
+
+        const bands = Array.from({ length: bandCount }, (_, index) =>
+            this.add.rectangle(x, y, 1, 1, colors[index % colors.length], bandAlpha)
+                .setOrigin(0)
+                .setScrollFactor(0)
+                .setDepth(depth + 1)
+        );
+
+        this.glitchObjects = [overlay, ...bands];
+
+        const totalSteps = Math.max(1, Math.ceil(duration / interval));
+        let step = 0;
+
+        this.glitchEvent = this.time.addEvent({
+            delay: interval,
+            repeat: totalSteps - 1,
+            callback: () => {
+                step++;
+                overlay.setAlpha(step % 2 === 0 ? overlayAlpha * 0.3 : overlayAlpha);
+
+                bands.forEach((band) => {
+                    const bandWidth = Phaser.Math.Between(
+                        Math.max(1, Math.ceil(width * 0.25)),
+                        Math.max(1, Math.floor(width))
+                    );
+                    const bandHeight = Math.min(height, Phaser.Math.Between(2, 12));
+                    const color = colors[Phaser.Math.Between(0, colors.length - 1)];
+
+                    band
+                        .setFillStyle(color, bandAlpha)
+                        .setPosition(
+                            x + Phaser.Math.Between(0, Math.max(0, width - bandWidth)),
+                            y + Phaser.Math.Between(0, Math.max(0, height - bandHeight))
+                        )
+                        .setSize(bandWidth, bandHeight);
+                });
+
+                if (step >= totalSteps) {
+                    this.glitchEvent = null;
+                    this.glitchObjects.forEach((object) => object.destroy());
+                    this.glitchObjects = [];
+                }
+            }
+        });
     }
 }

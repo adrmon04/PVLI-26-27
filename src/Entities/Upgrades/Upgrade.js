@@ -63,22 +63,31 @@ export default class Upgrade extends Phaser.GameObjects.Sprite {
      * Esto permite reutilizar las mejoras desde la tienda y desde los objetos del nivel.
      */
     static applyToPlayer(player, upgradeId) {
+        if (!player.upgradeList) player.upgradeList = [];
+
         switch (upgradeId) {
             case 'Antivirus':
                 player.maxHealth += HEALTH_GAIN;
                 player.health = player.maxHealth;
+                player.upgradeList.push(upgradeId);
                 break;
             case 'Overclock':
                 player.damage += DAMAGE_GAIN;
+                player.upgradeList.push(upgradeId);
                 break;
             case 'Turbo':
                 player.attackSpeed += ATTACK_SPEED_GAIN;
+                player.upgradeList.push(upgradeId);
                 break;
             case 'CrackedLicense':
                 player.shopDiscount += SHOP_DISCOUNT_GAIN;
+                player.upgradeList.push(upgradeId);
                 break;
             case 'Luck':
                 player.lucky = true;
+                if (!player.upgradeList.includes(upgradeId)) {
+                    player.upgradeList.push(upgradeId);
+                }
                 break;
         }
 

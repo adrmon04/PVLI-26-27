@@ -29,6 +29,14 @@ export default class LooseCables extends Trap {
             // La cámara solo tiembla si quien pisa los cables es el jugador
             if (e === e.scene.player) {
                 e.scene.cameras.main.shake(SHAKE_DURATION, SHAKE_INTENSITY);
+                e.scene.Glitch({
+                    duration: 400,
+                    interval: 45,
+                    bandCount: 4,
+                    overlayAlpha: 0.05,
+                    bandAlpha: 0.35,
+                    depth: 900
+                });
             }
             this.touched = true;
             this.scene.time.delayedCall(1000, () => {
