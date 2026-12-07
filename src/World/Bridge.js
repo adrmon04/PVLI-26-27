@@ -31,6 +31,8 @@ export default class Bridge {
 
         this.walls.setCollisionByProperty({ solid: true });
         this.door.setCollisionByProperty({ solid: true });
+        // Igual que en las salas, en los muros de abajo solo choca el frente (wall_face).
+        // El techo (wall_cap) no choca: el jugador puede pasar por debajo, medio tapado
         this.wallsFront.forEachTile(tile => {
             if (tile.properties?.name?.startsWith('wall_face')) {
                 tile.setCollision(true);

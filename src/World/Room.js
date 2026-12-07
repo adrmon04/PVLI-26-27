@@ -241,6 +241,17 @@ export default class Room {
         showNextFrame();
     }
 
+    // Conecta un enemigo con su sala y con los puentes de su sala.
+    // Las puertas y los muros del pasillo están en los puentes, no en la sala:
+    // sin esto los enemigos atraviesan las puertas cerradas
+    addEnemy(enemy) {
+        this.addEntity(enemy);
+
+        for (const bridge of this.bridges) {
+            bridge.addEntity(enemy);
+        }
+    }
+
     // Conecta una entidad con el nivel.
     addEntity(entity) {
         this.scene.physics.add.collider(entity, this.walls);
@@ -365,7 +376,7 @@ export default class Room {
 
         for(const spawn of this.waves[number -1]){
             const enemy = spawnEnemy(spawn.enemy, spawn.x, spawn.y);
-            this.addEntity(enemy);
+            this.addEnemy(enemy);
             this.addEnemyProjectiles(enemy);
             this.alive++;
 
@@ -425,7 +436,7 @@ export default class Room {
 
             this.playSpawnEffect(spawn.x, spawn.y, () => {
                 const enemy = spawnEnemy(spawn.enemy, spawn.x, spawn.y);
-                this.addEntity(enemy)
+                this.addEnemy(enemy);
                 this.addEnemyProjectiles(enemy);
 
                 enemy.once('destroy', () => {
