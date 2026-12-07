@@ -270,9 +270,18 @@ export default class MainGame extends Phaser.Scene {
         // Creamos enemigos
         this.enemies = [];
 
-        this.puzzles = [
-            new Puzzle(this, this.player.x + 100, this.player.y),
-        ]
+        this.puzzles = this.level.rooms
+            .filter(room => room.type === 'puzzle')
+            .flatMap(room => room.readObjects('Puzzle')
+                .filter(object => object.type === 'PuzzleTrigger')
+                .map(object => new Puzzle(
+                    this,
+                    object.x + object.width / 2,
+                    object.y + object.height / 2,
+                    room
+                ))
+            );
+
         this.puzzles.forEach(puzzle => {
             this.physics.add.collider(this.player, puzzle);
         });

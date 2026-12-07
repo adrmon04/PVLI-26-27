@@ -180,13 +180,14 @@ export default class Puzzle extends Phaser.GameObjects.Sprite {
      * @param {number} x - Coordenada x de creación
      * @param {number} y - Coordenada y de creación
      */
-    constructor(scene, x, y) {
+    constructor(scene, x, y, room) {
 
         super(scene, x, y, PUZZLE_ENTITY_IMAGEKEY, 0);
 
         this.scene.add.existing(this);
         this.scene.physics.add.existing(this);
         this.body.setImmovable(true); // Evitamos que las colisiones desplazen a la entidad
+        this.room = room;
         
         this.interactionRadius = INTERACTION_RADIUS; // Fijamos el rango de interacción
         this.keys = this.scene.input.keyboard.addKeys('E'); // Usamos this.keys para gestionar la pulsación de la tecla E
@@ -200,6 +201,10 @@ export default class Puzzle extends Phaser.GameObjects.Sprite {
         this.offAnimationStarted = false;
 
         this.once('animationcomplete-puzzle_entity_off', () => {
+            for (const bridge of this.room.bridges) {
+                bridge.open();
+            }
+
             if (this.puzzleState.correctlyAnswered) {
                 this.scene.createRandomWeapon(this.x, this.y);
             }
