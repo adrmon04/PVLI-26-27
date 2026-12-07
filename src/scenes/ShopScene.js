@@ -242,7 +242,7 @@ export default class ShopScene extends Phaser.Scene {
             // Las armas comparten spritesheet; las mejoras usan su propia animación e imagen.
             const visual = offer.kind === 'weapon'
                 ? this.add.sprite(x, y, 'FloorWeapons', FLOOR_WEAPON_FRAMES[offer.id]).setScale(0.15)
-                : this.add.sprite(x, y, offer.id, 0).setScale(0.05);
+                : this.add.sprite(x, y, offer.id, 0).setScale(0.5);
             visual.setDepth(4);
             if (this.anims.exists(`${offer.id}_idle`)) visual.play(`${offer.id}_idle`, true);
 
@@ -532,7 +532,7 @@ export default class ShopScene extends Phaser.Scene {
                 offer.kind === 'weapon' ? 'FloorWeapons' : offer.id,
                 offer.kind === 'weapon' ? FLOOR_WEAPON_FRAMES[offer.id] : 0
             );
-            this.cardIcon.setScale(offer.kind === 'weapon' ? 0.19 : 0.075);
+            this.cardIcon.setScale(offer.kind === 'weapon' ? 0.19 : 1);
             const animation = `${offer.id}_idle`;
             if (this.anims.exists(animation)) this.cardIcon.play(animation, true);
             this.cardIcon.setVisible(true);

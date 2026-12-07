@@ -32,7 +32,7 @@ export default class RewardsMenu extends Phaser.Scene {
 
             // Dibujamos la carta y sus imagenes usando posiciones absolutas
             const card_image = this.add.sprite(this.xPositions[i], height / 2, REWARD_CARD, 0).setScale(2.08);
-            this.add.sprite(this.xPositions[i], height / 2 - 110, upgrade, 0).setScale(0.104);
+            this.add.sprite(this.xPositions[i], height / 2 - 110, upgrade, 0).setScale(1.5);
             this.add.sprite(this.xPositions[i], height / 2 + 85, upgrade + '_preview', 0).setScale(0.52);
 
             // Permitimos que la carta interactue con el ratón

@@ -125,8 +125,8 @@ export default class MainGame extends Phaser.Scene {
 
         // Cargarmos los slots de armas
         this.load.spritesheet('hudWeaponSlot', 'assets/images/hud/iconoArma.png', {
-            frameWidth: 48,
-            frameHeight: 48
+            frameWidth: 64,
+            frameHeight: 64
         });
 
         // Cargamos el boton de interacción
@@ -171,11 +171,11 @@ export default class MainGame extends Phaser.Scene {
             frameHeight: 324
         });
 
-        // Hojas de sprites de las mejoras (8 frames de 800x1000)
+        // Hojas de sprites de las mejoras (8 frames de 80x100, pixel art a 2 px por píxel)
         ['Antivirus', 'Overclock', 'Turbo', 'Luck', 'CrackedLicense'].forEach(key => {
             this.load.spritesheet(key, `assets/images/upgrades/${key}.png`, {
-                frameWidth: 800,
-                frameHeight: 1000
+                frameWidth: 80,
+                frameHeight: 100
             });
         });
 
@@ -215,13 +215,13 @@ export default class MainGame extends Phaser.Scene {
         });
 
         this.load.spritesheet('tier_up_inactive', 'assets/images/HUD/tierup_inactiva_spritesheet.png', {
-            frameWidth: 48,
-            frameHeight: 48
+            frameWidth: 64,
+            frameHeight: 64
         });
 
         this.load.spritesheet('tier_up_active', 'assets/images/HUD/tierup_activa_spritesheet.png', {
-            frameWidth: 48,
-            frameHeight: 48
+            frameWidth: 64,
+            frameHeight: 64
         });
 
         // SpriteSheet para la interfaz de recompensa

@@ -190,7 +190,7 @@ export default class Room {
             const frames = props.anim_frames.split(',').map(id =>
                 bsodTileset.firstgid + Number(id)
             );
-            this.bsodTiles.push({ x: tile.x, y: tile.y, frames });
+             this.bsodTiles.push({ x: tile.x, y: tile.y, frames });
 
             if (this.bsodDurations.length === 0) {
                 this.bsodDurations = props.anim_durations.split(',').map(Number);
