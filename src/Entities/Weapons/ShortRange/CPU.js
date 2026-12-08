@@ -6,7 +6,7 @@ import ShortRangeWeapon from './ShortRangeWeapon.js';
 
 // Inicializa los datos de la instancia.
 const ATTACK_SPEED = 0.5, // Ataques por segundo
-      DAMAGE = 200, // Daño que inflige
+      DAMAGE = 33, // Daño que inflige
       RANGE = 62.5, // Rango
       C_ORIGIN_X = 0.2,
       C_ORIGIN_Y = 0.5;

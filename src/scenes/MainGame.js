@@ -65,198 +65,6 @@ export default class MainGame extends Phaser.Scene {
         this.portal = null;
     }
 
-    // Preload - método de las escenas donde se pueden cargar los recursos que necesitaremos
-    preload() {
-        // Cargamos el nivel y todas sus salas
-        Level.preload(this);
-
-        // Portal (grieta) que aparece al limpiar el nivel
-        Portal.preload(this);
-
-        // Cargamos la hoja de sprites del jugador
-        this.load.spritesheet("player_right", "assets/images/entities/player/player_right.png", {
-            frameWidth: 192,
-            frameHeight: 192
-        });
-
-        this.load.spritesheet("player_left", "assets/images/entities/player/player_left.png", {
-            frameWidth: 192,
-            frameHeight: 192
-        });
-
-        // Hojas de sprites de las armas equipadas (imágenes escaladas x4)
-        this.load.spritesheet("MechanicalKeyboard", "assets/images/weapons/combat/mechanicalKeyboard.png", {
-            frameWidth: 640,
-            frameHeight: 640
-        });
-
-        this.load.spritesheet("CPU", "assets/images/weapons/combat/cPU.png", {
-            frameWidth: 640,
-            frameHeight: 640
-        });
-
-        this.load.spritesheet("HDMICable", "assets/images/weapons/combat/hDMICable.png", {
-            frameWidth: 640,
-            frameHeight: 256
-        });
-
-        this.load.spritesheet("CommandUSB", "assets/images/weapons/combat/commandUSB.png", {
-            frameWidth: 384,
-            frameHeight: 384
-        });
-
-        this.load.spritesheet("PortablePrinter", "assets/images/weapons/combat/portablePrinter.png", {
-            frameWidth: 384,
-            frameHeight: 384
-        });
-
-        this.load.spritesheet("Router", "assets/images/weapons/combat/router.png", {
-            frameWidth: 384,
-            frameHeight: 384
-        });
-
-        // Armas que aparecen en el suelo (4 columnas x 6 filas, una fila por arma)
-        this.load.spritesheet("FloorWeapons", "assets/images/weapons/objects/floorWeapons.png", {
-            frameWidth: 384,
-            frameHeight: 256
-        });
-
-        // Hojas de sprites de los proyectiles (frames 0-3: proyectil en vuelo, 5-9: impacto)
-        this.load.spritesheet("CommandUSBProyectile", "assets/images/weapons/proyectiles/commandUSB_proyectile.png", {
-            frameWidth: 128,
-            frameHeight: 128
-        });
-        this.load.spritesheet("PortablePrinterProyectile", "assets/images/weapons/proyectiles/portablePrinter_proyectile.png", {
-            frameWidth: 128,
-            frameHeight: 128
-        });
-        this.load.spritesheet("RouterProyectile", "assets/images/weapons/proyectiles/router_proyectile.png", {
-            frameWidth: 128,
-            frameHeight: 128
-        });
-
-        // assets del HUD
-        // Cargarmos la barra de vida
-        this.load.image('hudPila', 'assets/images/hud/iconoPila.png');
-        this.load.spritesheet('hudPilaBarra', 'assets/images/hud/iconoPilaBarra.png', {
-            frameWidth: 7,
-            frameHeight: 20
-        });
-
-        // Cargarmos la moneda
-        this.load.spritesheet('hudCoin', 'assets/images/hud/iconoMoneda.png', {
-            frameWidth: 16,
-            frameHeight: 16
-        });
-
-        // Cargarmos los slots de armas
-        this.load.spritesheet('hudWeaponSlot', 'assets/images/hud/iconoArma.png', {
-            frameWidth: 64,
-            frameHeight: 64
-        });
-
-        // Cargamos el boton de interacción
-        this.load.spritesheet('InteractionButton', 'assets/images/hud/botonInteractuarSheet.png', {
-            frameWidth: 24,
-            frameHeight: 28
-        });
-
-        // Cargamos la hoja de sprites del enemigo Pop-up
-        this.load.spritesheet('pop-up', 'assets/images/entities/enemies/pop_up/pop-upSpritesheet.png', {
-            frameWidth: 1448,
-            frameHeight: 788
-        });
-
-        this.load.spritesheet('bug', 'assets/images/entities/enemies/bug_b_tpose/bug_b_tpose_spritesheet.png', {
-            frameWidth: 193,
-            frameHeight: 167
-        });
-
-        this.load.spritesheet('trojan', 'assets/images/entities/enemies/trojan_a/trojan_a_spritesheet.png', {
-            frameWidth: 186,
-            frameHeight: 172
-        });
-
-        // Hojas de sprites del enemigo Spambot
-        this.load.spritesheet('spambot_right', 'assets/images/entities/enemies/spambot_a/spambot_a_right_spritesheet.png', {
-            frameWidth: 144,
-            frameHeight: 130
-        });
-        this.load.spritesheet('spambot_left', 'assets/images/entities/enemies/spambot_a/spambot_a_left_spritesheet.png', {
-            frameWidth: 144,
-            frameHeight: 130
-        });
-
-        // Hoja de sprites del profesor corrupto
-        this.load.spritesheet('corruptedTeacher_right', 'assets/images/entities/enemies/profesor_a/professor_a_right_spritesheet.png', {
-            frameWidth: 285,
-            frameHeight: 324
-        });
-        this.load.spritesheet('corruptedTeacher_left', 'assets/images/entities/enemies/profesor_a/professor_a_left_spritesheet.png', {
-            frameWidth: 285,
-            frameHeight: 324
-        });
-
-        // Hojas de sprites de las mejoras (8 frames de 80x100, pixel art a 2 px por píxel)
-        ['Antivirus', 'Overclock', 'Turbo', 'Luck', 'CrackedLicense'].forEach(key => {
-            this.load.spritesheet(key, `assets/images/upgrades/${key}.png`, {
-                frameWidth: 80,
-                frameHeight: 100
-            });
-        });
-
-        ['Antivirus', 'Overclock', 'Turbo', 'Luck', 'CrackedLicense'].forEach(key => {
-            this.load.image(`${key}_preview`, `Assets/images/upgrades/${key}_preview.png`);
-        });
-
-        ['Antivirus', 'Overclock', 'Turbo', 'Luck', 'CrackedLicense'].forEach(key => {
-            this.load.image(`${key}_hud`, `Assets/images/upgrades/${key}_hud.png`);
-        });
-
-        ['Antivirus_collected', 'Overclock_collected', 'Turbo_collected', 'Luck_collected', 'CrackedLicense_collected']
-            .forEach(key => {
-                this.load.spritesheet(key, `Assets/images/HUD/${key}.png`, {
-                    frameWidth: 48,
-                    frameHeight: 48
-                });
-            });
-
-        // Efecto de aparición de los enemigos de la oleada 2 (12 frames de 96x96)
-        this.load.spritesheet('spawn_effect', 'Assets/images/effects/spawn_effect.png', {
-            frameWidth: 96,
-            frameHeight: 96
-        });
-
-        // Sprites para el puzle
-        this.load.spritesheet('puzzleEntity', 'assets/images/HUD/puzzleEntity.png', {
-            frameWidth: 64,
-            frameHeight: 64
-        });
-
-        this.load.image('puzzlePanel', 'Assets/images/puzzle/puzzlePanel.png');
-
-        this.load.spritesheet('puzzleButtons', 'Assets/images/puzzle/puzzleButtons.png', {
-            frameWidth: 32,
-            frameHeight: 32
-        });
-
-        this.load.spritesheet('tier_up_inactive', 'assets/images/HUD/tierup_inactiva_spritesheet.png', {
-            frameWidth: 64,
-            frameHeight: 64
-        });
-
-        this.load.spritesheet('tier_up_active', 'assets/images/HUD/tierup_activa_spritesheet.png', {
-            frameWidth: 64,
-            frameHeight: 64
-        });
-
-        // SpriteSheet para la interfaz de recompensa
-        this.load.spritesheet('rewardCard', 'assets/images/rewards_menu/rewardCard.png', {
-            frameWidth: 136,
-            frameHeight: 224
-        });
-    }
-
     // Create - método de las escenas que se llama una vez la escena está instanciada
     create() {
         // Creamos el nivel a partir de una semilla. Con ?seed=1234 en la URL se repite siempre el mismo nivel
@@ -356,13 +164,6 @@ export default class MainGame extends Phaser.Scene {
                 }
             }
 
-            this.upgrades = [
-                new Upgrade(this, this.player.x, this.player.y - 50, 'Antivirus'),
-                new Upgrade(this, this.player.x + 50, this.player.y - 50, 'Overclock'),
-                new Upgrade(this, this.player.x + 100, this.player.y - 50, 'Turbo'),
-                new Upgrade(this, this.player.x - 50, this.player.y - 50, 'Luck'),
-                new Upgrade(this, this.player.x - 100, this.player.y - 50, 'CrackedLicense')
-            ];
         }
 
         // Las mejoras quedan sobre la sala, pero por debajo del jugador.
@@ -990,10 +791,43 @@ export default class MainGame extends Phaser.Scene {
         return weapon;
     }
 
+    handleWeaponProjectileHit(enemyBox, proyectile) {
+        if (!proyectile.active || proyectile.hitEnemies.has(enemyBox.owner)) return;
+
+        proyectile.hitEnemies.add(enemyBox.owner);
+        enemyBox.owner.takeDamage(proyectile.getData('damage'));
+
+        if (proyectile.enemiesPenetrated <= 0) proyectile.destroy();
+        else proyectile.enemiesPenetrated--;
+    }
+
+    // Método que ajusta las estadísticas del enemigo en base al nivel
+    applyEnemyLevelScaling(enemy) {
+        
+        if (this.isBossLevel || this.levelNumber <= 1) return;
+        const levelStep = this.levelNumber - 1;
+
+        const healthMultiplier = 1 + 0.2 * levelStep;
+        const damageMultiplier = 1 + 0.1 * levelStep;
+        const speedMultiplier = 1 + 0.05 * levelStep;
+        const attackSpeedMultiplier = 1 + 0.1 * levelStep;
+
+        enemy.maxHealth = Math.ceil(enemy.maxHealth * healthMultiplier);
+        enemy.health = enemy.maxHealth;
+        enemy.damage *= damageMultiplier;
+        enemy.speed *= speedMultiplier;
+        enemy.attackSpeed *= attackSpeedMultiplier;
+
+        if (Number.isFinite(enemy.proyectileSpeed)) {
+            enemy.proyectileSpeed *= speedMultiplier;
+        }
+    }
+
     // Crea un enemigo y lo conecta con el jugador y las armas. La llama Room al lanzar una oleada.
     // Devuelve el enemigo para que la sala lo cuente y lo haga chocar con sus muros
     spawnEnemy(name, x, y) {
         const enemy = this.createEnemy(name, x, y);
+        this.applyEnemyLevelScaling(enemy);
         enemy.setDepth(3);
         this.enemies.push(enemy);
         // La recompensa se concede solo cuando el enemigo anuncia su primera muerte.
@@ -1012,7 +846,9 @@ export default class MainGame extends Phaser.Scene {
         // 2) Proyectiles del enemigo, si dispara
         if (enemy.proyectiles) {
             const projectileOverlap = this.physics.add.overlap(this.player.hurtbox, enemy.proyectiles, (playerBox, proyectile) => {
-                playerBox.owner.takeDamage(enemy.damage);
+                if (enemy.active && enemy.canAttack()) {
+                    playerBox.owner.takeDamage(enemy.damage);
+                }
                 proyectile.destroy();
             });
             enemy.once('destroy', () => projectileOverlap.destroy());
@@ -1032,9 +868,7 @@ export default class MainGame extends Phaser.Scene {
             else {
                 // Distancia: overlap (y no collider) para que el proyectil no empuje a la hurtbox
                 this.physics.add.overlap(enemy.hurtbox, weapon.proyectiles, (enemyBox, proyectile) => {
-                    enemyBox.owner.takeDamage(proyectile.getData('damage'));
-                    if (proyectile.enemiesPenetrated <= 0) proyectile.destroy();
-                    else proyectile.enemiesPenetrated--;
+                    this.handleWeaponProjectileHit(enemyBox, proyectile);
                 });
             }
         }
@@ -1127,9 +961,7 @@ export default class MainGame extends Phaser.Scene {
             else {
                 this.level.addProjectiles(weapon.proyectiles);
                 this.physics.add.overlap(enemy.hurtbox, weapon.proyectiles, (enemyBox, proyectile) => {
-                    enemyBox.owner.takeDamage(proyectile.getData('damage'));
-                    if (proyectile.enemiesPenetrated <= 0) proyectile.destroy();
-                    else proyectile.enemiesPenetrated--;
+                    this.handleWeaponProjectileHit(enemyBox, proyectile);
                 });
             }
         }

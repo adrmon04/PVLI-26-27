@@ -52,28 +52,6 @@ export default class ShopScene extends Phaser.Scene {
         this.offers = [];
     }
 
-    preload() {
-        // Carga el mapa Tiled de la sala y las spritesheets exclusivas de la tienda.
-        this.load.tilemapTiledJSON('shop_map', 'assets/Tiles/Sala_Tienda.json');
-        this.load.spritesheet('shop_fountain', 'assets/images/shop/fountain.png', {
-            frameWidth: 96,
-            frameHeight: 96
-        });
-        this.load.spritesheet('shop_entry_portal', 'assets/images/shop/portal_entry.png', {
-            frameWidth: 80,
-            frameHeight: 104
-        });
-        // El portal de salida es la misma grieta que aparece al limpiar un nivel
-        Portal.preload(this);
-        // Vendedor (8 fotogramas de 168x224)
-        this.load.spritesheet('shop_vendor_px', 'Assets/images/shop/vendor_pixel.png', {
-            frameWidth: 168,
-            frameHeight: 224
-        });
-        // Tileset de las mesas de los productos (capa "Mesa" del mapa)
-        this.load.image('tiles_mesa', 'assets/Tiles/tiledsets/shop_mesa.png');
-    }
-
     create() {
         // La tienda necesita una partida viva para conservar el progreso del jugador.
         this.mainGame = this.previousScene ? this.scene.get(this.previousScene) : null;

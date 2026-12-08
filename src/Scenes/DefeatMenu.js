@@ -10,22 +10,8 @@ export default class DefeatMenu extends Phaser.Scene {
 
 	}
 
-    // Carga los recursos necesarios.
-	preload(){
-		// Cargamos la hoja de sprites de los botones de "INICIAR PARTIDA" y "CRÉDITOS"
-		this.load.spritesheet("defeatMenuButtons", "Assets/images/HUD/buttonsSpritesheet2.png", {
-			frameWidth: 144, // Ancho total de la hoja partido del número de columnas
-			frameHeight: 32, // Altura total de la hoja partido del número de filas
-		});
-	}
-
     // Construye los elementos de la escena.
     create() {
-        const fuente = new FontFace('Fuente', 'url(Assets/fonts/fuente.ttf)');
-        fuente.load().then((loaded) => {
-            document.fonts.add(loaded);
-        });
-
         this.add.text(435, 150, 'GAME OVER', { fontSize: '50px',fontFamily: 'Fuente', fill: '#fff' }).setOrigin(0.5);
 
         const newGameButton = this.add.sprite(this.scale.width * 1 / 3, this.scale.height * 1 / 2,

@@ -4,13 +4,13 @@ import Enemy from '../Enemy.js';
 export const PROYECTILE_SCALE = 0.8;
 
 const MAX_HEALTH = 100,
-    DAMAGE = 20,
-    SPEED = 150,
+    DAMAGE = 10,
+    SPEED = 75,
     SPRITESHEET_KEY = 'spambot_right',
     FRAME = 0,
     RANGE = 200,
     PROYECTILE_SPEED = 150,
-    ATTACK_SPEED = 3;
+    ATTACK_SPEED = 1.5;
 
 /**
  * Clase que representa al enemigo Spambot

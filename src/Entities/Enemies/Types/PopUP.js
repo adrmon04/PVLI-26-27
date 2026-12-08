@@ -1,7 +1,7 @@
 import Enemy from "../Enemy.js";
 
 const MAX_HEALTH = 100,
-    DAMAGE = 20,
+    DAMAGE = 12.5,
     SPEED = 150,
     SPRITESHEET_KEY = 'pop-up',
     FRAME = 0,

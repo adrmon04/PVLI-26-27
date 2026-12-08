@@ -4,7 +4,7 @@ import LongRangeWeapon from './LongRangeWeapon.js';
  * @extends LongRangeWeapon
 */
 const ATTACK_SPEED = 2, // Ataques por segundo
-      DAMAGE = 10, // Daño que inflige el arma
+      DAMAGE = 25, // Daño que inflige el arma
       RANGE = 150, // Rango del arma
       PROJECTILE_SPEED = 200, // Velocidad del proyectil
       PENETRATION = 1, // nº enemigos que puede atravesar el proyectil

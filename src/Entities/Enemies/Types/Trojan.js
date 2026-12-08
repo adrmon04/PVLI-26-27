@@ -1,13 +1,13 @@
 import Enemy from '../Enemy.js';
 
 const MAX_HEALTH = 100,
-    DAMAGE = 20,
-    SPEED = 150,
+    DAMAGE = 11.25,
+    SPEED = 100,
     SPRITESHEET_KEY = 'trojan',
     FRAME = 0,
     RANGE = 30,
     DETECTION_RANGE = 150,
-    ATTACK_SPEED = 10;
+    ATTACK_SPEED = 1.25;
 
 export default class Trojan extends Enemy {
     /**

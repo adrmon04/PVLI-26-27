@@ -5,7 +5,7 @@ import ShortRangeWeapon from './ShortRangeWeapon.js';
 */
 
 const ATTACK_SPEED = 0.75, // Ataques por segundo
-      DAMAGE = 50, // Daño que inflige 
+      DAMAGE = 25, // Daño que inflige
       RANGE = 50, // Rango
       MK_ORIGIN_X = 0.3,
       MK_ORIGIN_Y = 0.5;

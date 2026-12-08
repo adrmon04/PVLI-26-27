@@ -30,7 +30,6 @@ export default class LongRangeWeapon extends Weapon {
             classType: Phaser.Physics.Arcade.Sprite,
             defaultKey: this.imgKey + "Proyectile",
             collideWorldBounds: true,
-            enemiesPenetrated: penetration,
             createCallback: (proyectile) => {
                 proyectile.setScale(WEAPON_SCALE);
                 proyectile.play(this.imgKey + "_proyectile", true);
@@ -87,6 +86,8 @@ export default class LongRangeWeapon extends Weapon {
         // Se crea el proyectil dentro del grupo proyectiles, en la boca del arma
         const muzzle = this.getMuzzle();
         const proyectile = this.proyectiles.create(muzzle.x, muzzle.y);
+        proyectile.enemiesPenetrated = this.penetration;
+        proyectile.hitEnemies = new Set();
 
         // Guardamos la posición inicial en la que se crea el proyectil con él
         proyectile.setDataEnabled();

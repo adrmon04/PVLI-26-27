@@ -5,22 +5,8 @@ export default class Credits extends Phaser.Scene {
 		super({ key: 'Credits' });
 	}
 
-    // Carga los recursos necesarios.
-	preload() {
-		this.load.spritesheet("menuButtons", "Assets/images/HUD/buttonsSpritesheet2.png", {
-			frameWidth: 144, // Ancho total de la hoja partido del número de columnas
-			frameHeight: 32, // Altura total de la hoja partido del número de filas
-		});
-	}
-
     // Construye los elementos de la escena.
 	create() {
-		const fuente = new FontFace('Fuente', 'url(Assets/fonts/fuente.ttf)');
-
-		fuente.load().then((loaded) => {
-			document.fonts.add(loaded);
-		});
-
 		this.add.text(400, 100, 'CREDITOS', { fontSize: '36px', fontFamily: 'Fuente', fill: '#fff' }).setOrigin(0.5);
 		this.add.text(400, 150, 'JUEGO DESARROLLADO POR: ADRIAN, NICOLAS, ARTURO y PABLO', { fontSize: '24px', fontFamily: 'Fuente', fill: '#fff' }).setOrigin(0.5);
 		this.add.text(400, 200, 'PVLI 26/27', { fontSize: '24px', fontFamily: 'Fuente', fill: '#fff' }).setOrigin(0.5);

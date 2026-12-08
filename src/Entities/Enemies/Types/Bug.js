@@ -1,12 +1,12 @@
 import Enemy from '../Enemy.js';
 
 const MAX_HEALTH = 100,
-    DAMAGE = 20,
+    DAMAGE = 10,
     SPEED = 150,
     SPRITESHEET_KEY = 'bug',
     FRAME = 0,
     RANGE = 30,
-    ATTACK_SPEED = 10;
+    ATTACK_SPEED = 1.5;
 
 export default class Bug extends Enemy {
     /**

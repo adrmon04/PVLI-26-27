@@ -17,24 +17,6 @@ export default class MainMenu extends Phaser.Scene {
         this.menuReady = false;
     }
 
-    preload() {
-        this.load.spritesheet(
-            'mainMenuBackground',
-            'Assets/images/main_menu/spritesheets/main_menu_background_spritesheet.png',
-            { frameWidth: DESIGN_WIDTH, frameHeight: DESIGN_HEIGHT }
-        );
-        this.load.spritesheet(
-            'mainMenuTitle',
-            'Assets/images/main_menu/spritesheets/main_menu_title_spritesheet.png',
-            { frameWidth: TITLE_FRAME_WIDTH, frameHeight: TITLE_FRAME_HEIGHT }
-        );
-        this.load.spritesheet(
-            'mainMenuButtons',
-            'Assets/images/HUD/buttonsSpritesheet.png',
-            { frameWidth: 144, frameHeight: 32 }
-        );
-    }
-
     create() {
         const { width, height } = this.scale;
         const layoutScale = Math.min(width / DESIGN_WIDTH, height / DESIGN_HEIGHT);

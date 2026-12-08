@@ -1,12 +1,12 @@
 import Enemy from '../Enemy.js';
 
-const MAX_HEALTH = 100,
-    DAMAGE = 20,
-    SPEED = 75,
+const MAX_HEALTH = 300,
+    DAMAGE = 12.5,
+    SPEED = 50,
     SPRITESHEET_KEY = 'corruptedTeacher_right',
     FRAME = 0,
     RANGE = 30,
-    ATTACK_SPEED = 0.5;
+    ATTACK_SPEED = 1;
 
 /**
  * Clase que representa al profesor corrupto
