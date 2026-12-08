@@ -262,7 +262,8 @@ export default class PauseMenu extends Phaser.Scene {
         // Cierra ambas escenas de juego para que ninguna quede activa bajo el menú destino.
         this.scene.stop('MainGame');
         this.scene.stop('ShopScene');
-        this.scene.start(sceneKey);
+        // Reiniciar empieza otra partida desde el nivel 1 (MainMenu ignora estos datos)
+        this.scene.start(sceneKey, { levelNumber: 1 });
     }
 
     // Gestiona playIntro.

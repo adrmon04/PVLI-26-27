@@ -1,14 +1,28 @@
 import Upgrade from '../Entities/Upgrades/Upgrade.js';
 import { WEAPON_SCALE } from '../Entities/Weapons/Weapon.js';
+import Portal from '../World/Portal.js';
+import { createShopOffers } from './ShopCatalog.js';
+import HUD from '../UI/HUD.js';
 
 const PLAYER_SCALE = 64 / 162;
 const PLAYER_SPEED = 190;
 const AVATAR_COLLISION_RADIUS = 14;
-const INTERACTION_RADIUS = 62;
-// Tamaño del panel emergente que describe la oferta u objeto más cercano.
-const CARD_WIDTH = 220;
-const CARD_HEIGHT = 260;
-const CARD_CUT = 14;
+// Vendedor: el dibujo mide 210 px de alto (como los enemigos, en alta resolución)
+// y en la tienda se escala a 80 px, un poco más que el jugador
+const VENDOR_ART_HEIGHT = 210;
+const VENDOR_HEIGHT = 80;
+// Profundidades de las mesas y del jugador: el jugador se dibuja delante de una mesa
+// si está más abajo que ella, y detrás si está más arriba
+const TABLE_DEPTH = 5;
+const AVATAR_DEPTH_FRONT = 6;
+const AVATAR_DEPTH_BEHIND = 3;
+// Carta que describe la oferta o el portal en el que está el jugador.
+// Va arriba en el centro, en el mismo sitio y con un tamaño parecido a la vista previa
+// de las mejoras del nivel (UpgradePreview: 260x90 a 12 px del borde de arriba).
+// No lleva imagen: el producto ya se ve encima de su mesa; solo enseña la información y el precio
+// El tamaño de la carta está en css/game.css (.shop-card); aquí solo hace falta dónde va y lo que mide de alto
+const CARD_HEIGHT = 78;
+const CARD_TOP_MARGIN = 12;
 // Fotograma inicial de cada arma dentro de la spritesheet compartida de armas del suelo.
 const FLOOR_WEAPON_FRAMES = {
     MechanicalKeyboard: 0,
@@ -21,8 +35,6 @@ const FLOOR_WEAPON_FRAMES = {
 
 // Lee los colores de la paleta CSS para mantener la interfaz de Phaser con el mismo tema.
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-// Convierte un color hexadecimal CSS al formato numérico que usan los gráficos de Phaser.
-const toColor = (hex) => Phaser.Display.Color.HexStringToColor(hex).color;
 
 /**
  * Sala de tienda explorable. Conserva el estado del jugador en MainGame.
@@ -51,14 +63,15 @@ export default class ShopScene extends Phaser.Scene {
             frameWidth: 80,
             frameHeight: 104
         });
-        this.load.spritesheet('shop_exit_portal', 'assets/images/shop/portal_exit.png', {
-            frameWidth: 80,
-            frameHeight: 104
+        // El portal de salida es la misma grieta que aparece al limpiar un nivel
+        Portal.preload(this);
+        // Vendedor (8 fotogramas de 168x224)
+        this.load.spritesheet('shop_vendor_px', 'Assets/images/shop/vendor_pixel.png', {
+            frameWidth: 168,
+            frameHeight: 224
         });
-        this.load.spritesheet('shop_vendor', 'assets/images/shop/vendor.png', {
-            frameWidth: 96,
-            frameHeight: 96
-        });
+        // Tileset de las mesas de los productos (capa "Mesa" del mapa)
+        this.load.image('tiles_mesa', 'assets/Tiles/tiledsets/shop_mesa.png');
     }
 
     create() {
@@ -89,6 +102,7 @@ export default class ShopScene extends Phaser.Scene {
 
         this.createShopAnimations();
         this.createRoom();
+        this.addWallsToSolidAreas();
         this.createVendorTable();
         this.createPortals();
         this.createOfferPads();
@@ -128,14 +142,8 @@ export default class ShopScene extends Phaser.Scene {
                 repeat: -1
             },
             {
-                key: 'shop_exit_portal_idle',
-                frames: this.anims.generateFrameNumbers('shop_exit_portal', { start: 0, end: 7 }),
-                frameRate: 8,
-                repeat: -1
-            },
-            {
-                key: 'shop_vendor_idle',
-                frames: this.anims.generateFrameNumbers('shop_vendor', { start: 0, end: 7 }),
+                key: 'shop_vendor_px_idle',
+                frames: this.anims.generateFrameNumbers('shop_vendor_px', { start: 0, end: 7 }),
                 frameRate: 6,
                 repeat: -1
             }
@@ -144,6 +152,9 @@ export default class ShopScene extends Phaser.Scene {
         animations.forEach(animation => {
             if (!this.anims.exists(animation.key)) this.anims.create(animation);
         });
+
+        // Animaciones de la grieta (abrirse y bucle)
+        Portal.createAnimations(this);
     }
 
     /** Crea las capas del mapa Tiled y las asocia con los tilesets ya cargados por MainGame. */
@@ -155,7 +166,8 @@ export default class ShopScene extends Phaser.Scene {
             ['faculty_doors', 'tiles_doors'],
             ['faculty_trap_bsod', 'tiles_bsod'],
             ['faculty_trap_lag', 'tiles_lag'],
-            ['faculty_decor', 'tiles_decor']
+            ['faculty_decor', 'tiles_decor'],
+            ['shop_mesa', 'tiles_mesa']
         ].map(([name, texture]) => this.roomMap.addTilesetImage(name, texture));
 
         if (tilesets.some(tileset => !tileset)) {
@@ -169,10 +181,95 @@ export default class ShopScene extends Phaser.Scene {
         this.wallLayer = this.createTileLayer('Walls', tilesets, 2);
         this.doorLayer = this.createTileLayer('Door', tilesets, 2);
         this.decorLayer = this.createTileLayer('Decor', tilesets, 3);
+        this.tableLayer = this.createTileLayer('Mesa', tilesets, TABLE_DEPTH);
         this.frontWallLayer = this.createTileLayer('WallsFront', tilesets, 10);
 
-        // La cámara recorre la sala cuadrada igual que en los niveles normales.
-        this.cameras.main.setBounds(0, 0, this.roomWidth, this.roomHeight);
+        // Fondo negro: así no se ve la partida pausada que hay debajo de la tienda
+        this.cameras.main.setBackgroundColor('#000000');
+
+        // Dónde va cada cosa: lo dice la capa de objetos "Tienda" del mapa
+        this.readShopObjects();
+    }
+
+    // Los tiles de pared con la propiedad solid (por ejemplo las columnas) no se pueden atravesar.
+    // Se añaden a solidAreas como rectángulos, igual que la mesa
+    addWallsToSolidAreas() {
+        const tileSize = this.roomMap.tileWidth;
+        for (let row = 0; row < this.roomMap.height; row++) {
+            for (let col = 0; col < this.roomMap.width; col++) {
+                const tile = this.wallLayer.getTileAt(col, row);
+                if (!tile || !tile.properties || !tile.properties.solid) {
+                    continue;
+                }
+                this.solidAreas.push({
+                    type: 'rectangle',
+                    x: col * tileSize,
+                    y: row * tileSize,
+                    width: tileSize,
+                    height: tileSize
+                });
+            }
+        }
+    }
+
+    // Lee la capa de objetos "Tienda" de Sala_Tienda.json. Cada objeto es un rectángulo (trigger):
+    // Mesa, Oferta (3), PortalEntrada, PortalSalida y, si se quiere, Fuente.
+    // Llegada es un punto (donde aparece el jugador) y Vendedor otro (dónde se pone el vendedor)
+    readShopObjects() {
+        const layer = this.roomMap.getObjectLayer('Tienda');
+        if (!layer) {
+            throw new Error('No existe la capa de objetos Tienda en Sala_Tienda.json.');
+        }
+
+        this.zones = { offers: [], tables: [] };
+
+        // Propiedad itemY de la capa: altura a la que se ponen los objetos (encima de las mesas)
+        this.zones.itemY = null;
+        for (const property of layer.properties || []) {
+            if (property.name === 'itemY') {
+                this.zones.itemY = property.value;
+            }
+        }
+
+        for (const object of layer.objects) {
+            const rect = new Phaser.Geom.Rectangle(object.x, object.y, object.width, object.height);
+
+            if (object.type === 'Mesa') {
+                this.zones.tables.push(rect);
+            }
+            else if (object.type === 'Oferta') {
+                this.zones.offers.push(rect);
+            }
+            else if (object.type === 'Fuente') {
+                this.zones.fountain = rect;
+            }
+            else if (object.type === 'PortalEntrada') {
+                this.zones.entry = rect;
+            }
+            else if (object.type === 'PortalSalida') {
+                this.zones.exit = rect;
+            }
+            else if (object.type === 'Llegada') {
+                this.zones.arrival = { x: object.x, y: object.y };
+            }
+            else if (object.type === 'Vendedor') {
+                this.zones.vendor = { x: object.x, y: object.y };
+            }
+        }
+
+        // Las ofertas se ordenan de izquierda a derecha
+        this.zones.offers.sort((a, b) => a.x - b.x);
+
+        const missing = ['entry', 'exit', 'arrival'].filter(name => !this.zones[name]);
+        if (this.zones.tables.length === 0) {
+            missing.push('Mesa');
+        }
+        if (this.zones.offers.length === 0) {
+            missing.push('Oferta');
+        }
+        if (missing.length > 0) {
+            throw new Error('Faltan objetos en la capa Tienda: ' + missing.join(', '));
+        }
     }
 
     /** Crea una capa del mapa Tiled y falla explícitamente si no existe o no puede crearse. */
@@ -188,32 +285,54 @@ export default class ShopScene extends Phaser.Scene {
     }
 
     createVendorTable() {
-        // El mapa aporta el decorado y este sprite añade el vendedor con su puesto interactivo.
-        this.vendorVisual = this.add.sprite(this.roomWidth / 2, 190, 'shop_vendor')
-            .setScale(0.8)
+        // Las mesas se dibujan con la capa de tiles "Mesa"; aquí se pone el vendedor y su colisión.
+        // El vendedor está detrás de la mesa del medio (profundidad menor), así que el tablero le tapa los pies.
+        // El punto Vendedor del mapa marca dónde van sus pies; si no hay punto, detrás de la mesa del medio
+        const tables = this.zones.tables;
+        const middleTable = tables[Math.floor(tables.length / 2)];
+        let vendorX = middleTable.centerX;
+        let vendorY = middleTable.y + 12;
+        if (this.zones.vendor) {
+            vendorX = this.zones.vendor.x;
+            vendorY = this.zones.vendor.y;
+        }
+        this.vendorVisual = this.add.sprite(vendorX, vendorY, 'shop_vendor_px', 0)
+            .setOrigin(0.5, 217 / 224)
+            .setScale(VENDOR_HEIGHT / VENDOR_ART_HEIGHT)
             .setDepth(4)
-            .play('shop_vendor_idle');
-        this.solidAreas.push({
-            type: 'rectangle',
-            x: this.vendorVisual.x - 48,
-            y: this.vendorVisual.y - 42,
-            width: 96,
-            height: 100
-        });
+            .play('shop_vendor_px_idle');
+
+        // Las mesas no se pueden atravesar
+        for (const table of tables) {
+            this.solidAreas.push({
+                type: 'rectangle',
+                x: table.x,
+                y: table.y,
+                width: table.width,
+                height: table.height
+            });
+        }
     }
 
     createPortals() {
-        // Estas coordenadas sirven tanto para dibujar los portales como para detectar la interacción.
-        const portalY = this.roomHeight - 140;
-        this.entryPortal = { type: 'entry', x: 96, y: portalY };
-        this.exitPortal = { type: 'exit', x: this.roomWidth - 96, y: portalY };
+        // Cada portal es un trigger del mapa: se dibuja en su centro y se usa estando dentro.
+        // Entrada: abajo a la izquierda, por donde llega el jugador. Salida: la grieta, abajo a la derecha
+        const entry = this.zones.entry;
+        const exit = this.zones.exit;
+        this.entryPortal = { type: 'entry', x: entry.centerX, y: entry.centerY, zone: entry };
+        this.exitPortal = { type: 'exit', x: exit.centerX, y: exit.centerY, zone: exit };
 
         this.entryPortalVisual = this.add.sprite(
             this.entryPortal.x, this.entryPortal.y, 'shop_entry_portal'
         ).setScale(0.75).setDepth(2).play('shop_entry_portal_idle');
+
+        // La grieta se abre al entrar en la tienda y después se queda en bucle
         this.exitPortalVisual = this.add.sprite(
-            this.exitPortal.x, this.exitPortal.y, 'shop_exit_portal'
-        ).setScale(0.75).setDepth(2).play('shop_exit_portal_idle');
+            this.exitPortal.x, this.exitPortal.y, 'portal_grieta', 0
+        ).setDepth(2).play('portal_open');
+        this.exitPortalVisual.once('animationcomplete-portal_open', () => {
+            this.exitPortalVisual.play('portal_idle');
+        });
 
         [
             { portal: this.entryPortal, label: 'ENTRADA' },
@@ -229,29 +348,38 @@ export default class ShopScene extends Phaser.Scene {
     }
 
     createOfferPads() {
-        const centerX = this.roomWidth / 2;
-        // Distribuye las tres ofertas en la zona central de la sala Tiled.
-        const positions = [
-            { x: centerX - 190, y: 320 },
-            { x: centerX, y: 300 },
-            { x: centerX + 190, y: 320 }
-        ];
+        // Cada oferta va en el centro de uno de los recuadros "Oferta" del mapa (su trigger).
+        // Si hubiera más ofertas que recuadros, las que sobran no se ponen
+        const offers = this.offers.slice(0, this.zones.offers.length);
 
-        this.shopItems = this.offers.map((offer, index) => {
-            const { x, y } = positions[index];
+        this.shopItems = offers.map((offer, index) => {
+            const zone = this.zones.offers[index];
+            const x = zone.centerX;
+            // Si el mapa dice a qué altura van los objetos (encima de su mesa), se usa esa
+            let y = zone.centerY;
+            if (this.zones.itemY !== null) {
+                y = this.zones.itemY;
+            }
             // Las armas comparten spritesheet; las mejoras usan su propia animación e imagen.
             const visual = offer.kind === 'weapon'
                 ? this.add.sprite(x, y, 'FloorWeapons', FLOOR_WEAPON_FRAMES[offer.id]).setScale(0.15)
                 : this.add.sprite(x, y, offer.id, 0).setScale(0.5);
-            visual.setDepth(4);
+            visual.setDepth(TABLE_DEPTH + 1);
             if (this.anims.exists(`${offer.id}_idle`)) visual.play(`${offer.id}_idle`, true);
 
-            return { offer, x, y, visual, purchased: false };
+            return { offer, x, y, visual, purchased: false, zone };
         });
     }
 
     createFountain() {
-        this.fountain = { x: this.roomWidth / 2, y: 470 };
+        // La fuente va en el centro de su trigger; en medio hay un círculo que no se puede atravesar
+        // La fuente es opcional: solo existe si el mapa tiene un objeto Fuente
+        const zone = this.zones.fountain;
+        if (!zone) {
+            this.fountain = null;
+            return;
+        }
+        this.fountain = { x: zone.centerX, y: zone.centerY, zone: zone };
         this.solidAreas.push({
             type: 'circle',
             x: this.fountain.x,
@@ -274,131 +402,121 @@ export default class ShopScene extends Phaser.Scene {
 
     createAvatar() {
         // Este sprite es la representación visual de la tienda; el estado real sigue en MainGame.player.
-        const startX = 160;
-        const startY = this.roomHeight - 140;
+        // Aparece en el punto Llegada del mapa, al lado del portal de entrada
+        const startX = this.zones.arrival.x;
+        const startY = this.zones.arrival.y;
         const texture = this.avatarDirection === 'left' ? 'player_left' : 'player_right';
 
         this.avatar = this.add.sprite(startX, startY, texture, 0)
             .setScale(PLAYER_SCALE)
-            .setDepth(4);
-        this.cameras.main.startFollow(this.avatar, true);
+            .setDepth(AVATAR_DEPTH_FRONT);
+
+        // Si la sala cabe entera en la pantalla, la cámara se queda quieta con la sala en el centro.
+        // Si no cabe, la cámara sigue al jugador sin salirse de la sala
+        const camera = this.cameras.main;
+        if (this.roomWidth <= this.scale.width && this.roomHeight <= this.scale.height) {
+            camera.centerOn(this.roomWidth / 2, this.roomHeight / 2);
+        }
+        else {
+            camera.setBounds(0, 0, this.roomWidth, this.roomHeight);
+            camera.startFollow(this.avatar, true);
+        }
         this.playAvatarAnimation(`player_idle_${this.avatarDirection}`);
     }
 
     createInterface() {
-        const { width, height } = this.scale;
-        const cardX = width / 2;
-        const cardY = height - CARD_HEIGHT / 2 - 8;
+        // El mismo HUD que en la partida (vida, armas, mejoras y oro).
+        // La tienda se dibuja encima de la partida pausada y la tapa, así que crea su propio HUD
+        this.hud = new HUD(this);
 
-        // Oro y vida permanecen visibles aunque la partida anfitriona esté pausada.
-        this.goldText = this.add.text(width - 64, 28, '', {
-            fontFamily: this.fontTerm,
-            fontSize: '14px',
-            color: this.palette.phosphor
-        }).setOrigin(1, 0).setDepth(1000).setScrollFactor(0);
-        this.healthText = this.add.text(width - 64, 50, '', {
-            fontFamily: this.fontTerm,
-            fontSize: '14px',
-            color: this.palette.cyan
-        }).setOrigin(1, 0).setDepth(1000).setScrollFactor(0);
+        // La carta y los mensajes son HTML encima del canvas (ver createCardOverlay)
+        this.createCardOverlay();
 
-        // La carta y sus textos usan profundidad alta y scroll fijo para quedar sobre la sala.
-        this.cardBackground = this.add.graphics()
-            .setDepth(1000)
-            .setScrollFactor(0)
-            .setVisible(false);
-        this.drawTargetCardFrame(cardX, cardY);
-
-        this.cardCategory = this.add.text(cardX, cardY - 108, '', {
-            fontFamily: this.fontTerm,
-            fontSize: '9px',
-            color: this.palette.cyan,
-            align: 'center'
-        }).setOrigin(0.5).setDepth(1002).setScrollFactor(0).setVisible(false);
-        this.cardIcon = this.add.sprite(cardX, cardY - 52, 'FloorWeapons', 0)
-            .setDepth(1002)
-            .setScrollFactor(0)
-            .setVisible(false);
-        this.cardSymbol = this.add.text(cardX, cardY - 52, '', {
-            fontFamily: this.fontTerm,
-            fontSize: '24px',
-            color: this.palette.phosphor,
-            align: 'center'
-        }).setOrigin(0.5).setDepth(1002).setScrollFactor(0).setVisible(false);
-        this.cardTitle = this.add.text(cardX, cardY + 1, '', {
-            fontFamily: this.fontTerm,
-            fontSize: '12px',
-            color: this.palette.ice,
-            align: 'center',
-            wordWrap: { width: CARD_WIDTH - 34 }
-        }).setOrigin(0.5).setDepth(1002).setScrollFactor(0).setVisible(false);
-        this.cardDescription = this.add.text(cardX, cardY + 43, '', {
-            fontFamily: this.fontTerm,
-            fontSize: '10px',
-            color: this.palette.ice,
-            align: 'center',
-            wordWrap: { width: CARD_WIDTH - 34 }
-        }).setOrigin(0.5).setDepth(1002).setScrollFactor(0).setVisible(false);
-        this.cardFooter = this.add.text(cardX, cardY + 105, '', {
-            fontFamily: this.fontTerm,
-            fontSize: '10px',
-            color: this.palette.phosphor,
-            align: 'center',
-            wordWrap: { width: CARD_WIDTH - 24 }
-        }).setOrigin(0.5).setDepth(1002).setScrollFactor(0).setVisible(false);
-
-        this.statusText = this.add.text(width / 2, 100, '', {
-            fontFamily: this.fontTerm,
-            fontSize: '13px',
-            color: this.palette.phosphor,
-            stroke: '#17121b',
-            strokeThickness: 3
-        }).setOrigin(0.5).setDepth(1002).setScrollFactor(0);
-
-        this.updateGoldText();
+        this.hud.update(this.player, null);
     }
 
-    drawTargetCardFrame(x, y) {
-        const left = x - CARD_WIDTH / 2;
-        const top = y - CARD_HEIGHT / 2;
-        // Construye un polígono con esquinas recortadas; el inset crea el segundo borde interior.
-        const clippedPoints = (inset) => [
-            { x: left + CARD_CUT + inset, y: top + inset },
-            { x: left + CARD_WIDTH - CARD_CUT - inset, y: top + inset },
-            { x: left + CARD_WIDTH - inset, y: top + CARD_CUT + inset },
-            { x: left + CARD_WIDTH - inset, y: top + CARD_HEIGHT - CARD_CUT - inset },
-            { x: left + CARD_WIDTH - CARD_CUT - inset, y: top + CARD_HEIGHT - inset },
-            { x: left + CARD_CUT + inset, y: top + CARD_HEIGHT - inset },
-            { x: left + inset, y: top + CARD_HEIGHT - CARD_CUT - inset },
-            { x: left + inset, y: top + CARD_CUT + inset }
-        ];
-        const outer = clippedPoints(0);
+    // La carta y los mensajes de la tienda son DOMElement de Phaser (HTML encima del canvas), no textos de Phaser.
+    // El juego se dibuja a 854x480 y luego se agranda con pixelArt, así que un texto de Phaser de 8-9 px
+    // se ve muy pixelado. El HTML lo dibuja el navegador a la resolución real de la pantalla y se lee nítido.
+    // Phaser los coloca y los escala con el canvas (hace falta dom.createContainer en Game.js).
+    // Los estilos están en css/game.css (.shop-card y .shop-status)
+    createCardOverlay() {
+        const cardHtml =
+            '<div class="shop-card">' +
+                '<div class="shop-card__top">' +
+                    '<span class="shop-card__category"></span>' +
+                    '<span class="shop-card__price"></span>' +
+                '</div>' +
+                '<div class="shop-card__title"></div>' +
+                '<div class="shop-card__description"></div>' +
+                '<div class="shop-card__footer"></div>' +
+            '</div>';
 
-        this.cardBackground.fillStyle(toColor(this.palette.panel), 0.98);
-        this.cardBackground.fillPoints(outer, true);
-        // El trazo ancho y transparente simula el resplandor verde del marco.
-        this.cardBackground.lineStyle(8, toColor(this.palette.phosphor), 0.12);
-        this.cardBackground.strokePoints(outer, true, true);
-        this.cardBackground.lineStyle(2, toColor(this.palette.phosphor), 0.95);
-        this.cardBackground.strokePoints(outer, true, true);
-        this.cardBackground.lineStyle(1, toColor(this.palette.cyan), 0.45);
-        this.cardBackground.strokePoints(clippedPoints(5), true, true);
+        // Arriba en el centro de la pantalla; el origen (0.5, 0) es el centro de su borde de arriba
+        this.cardDom = this.add.dom(this.scale.width / 2, CARD_TOP_MARGIN).createFromHTML(cardHtml)
+            .setOrigin(0.5, 0)
+            .setScrollFactor(0)
+            .setVisible(false);
+        const card = this.cardDom.node;
+        this.cardCategory = card.querySelector('.shop-card__category');
+        this.cardPrice = card.querySelector('.shop-card__price');
+        this.cardTitle = card.querySelector('.shop-card__title');
+        this.cardDescription = card.querySelector('.shop-card__description');
+        this.cardFooter = card.querySelector('.shop-card__footer');
 
-        this.cardBackground.fillStyle(toColor(this.palette.cyan), 0.9);
-        this.cardBackground.fillRect(left + CARD_CUT + 8, top + 8, CARD_WIDTH * 0.42, 2);
+        // Mensajes de compra, oro insuficiente...: salen justo debajo de la carta
+        this.statusDom = this.add.dom(this.scale.width / 2, CARD_TOP_MARGIN + CARD_HEIGHT + 8)
+            .createFromHTML('<div class="shop-status"></div>')
+            .setOrigin(0.5, 0)
+            .setScrollFactor(0);
+        this.statusElement = this.statusDom.node;
+
+        // Con el menú de pausa abierto no se ven (el HTML queda por encima de todo el canvas)
+        this.events.on('pause', this.hideOverlay, this);
+        this.events.once('shutdown', () => {
+            this.events.off('pause', this.hideOverlay, this);
+        });
+    }
+
+    hideOverlay() {
+        this.cardDom.setVisible(false);
+        this.statusElement.classList.remove('shop-status--show');
+    }
+
+    // El HUD llama a scene.Glitch() cuando cambia el oro. Se usa el mismo efecto que en MainGame
+    Glitch(options) {
+        return this.mainGame.Glitch.call(this, options);
     }
 
     update(time, delta) {
         // Actualiza movimiento, datos visibles y la única interacción que queda dentro del radio.
         this.moveAvatar(delta);
-        this.updateGoldText();
-        this.updateHealthText();
+        this.updateAvatarDepth();
+        this.hud.update(this.player, null);
 
         const target = this.getNearbyTarget();
         this.showTargetCard(target);
 
         if (target && Phaser.Input.Keyboard.JustDown(this.keys.E)) {
             this.interactWith(target);
+        }
+    }
+
+    // El jugador va detrás de una mesa si está a su altura o más arriba y pegado a ella en horizontal.
+    // En cualquier otro caso va delante
+    updateAvatarDepth() {
+        let behind = false;
+        for (const table of this.zones.tables) {
+            const nearX = this.avatar.x > table.x - 24 && this.avatar.x < table.right + 24;
+            if (nearX && this.avatar.y < table.bottom) {
+                behind = true;
+            }
+        }
+        if (behind) {
+            this.avatar.setDepth(AVATAR_DEPTH_BEHIND);
+        }
+        else {
+            this.avatar.setDepth(AVATAR_DEPTH_FRONT);
         }
     }
 
@@ -463,18 +581,23 @@ export default class ShopScene extends Phaser.Scene {
         const candidates = this.shopItems
             .filter(item => !item.purchased)
             .map(item => ({ ...item, shopItem: item, type: 'offer' }));
-        candidates.push({ ...this.fountain, type: 'fountain' });
+        if (this.fountain) {
+            candidates.push({ ...this.fountain, type: 'fountain' });
+        }
         candidates.push(this.entryPortal, this.exitPortal);
 
         let nearest = null;
-        let nearestDistance = INTERACTION_RADIUS;
-        // Devuelve solo el objetivo más cercano dentro del radio de interacción.
+        let nearestDistance = Infinity;
+        // Solo cuentan los objetivos en cuyo trigger está el jugador. Si está en varios, el más cercano
         for (const candidate of candidates) {
+            if (!candidate.zone.contains(this.avatar.x, this.avatar.y)) {
+                continue;
+            }
             const distance = Phaser.Math.Distance.Between(
                 this.avatar.x, this.avatar.y,
                 candidate.x, candidate.y
             );
-            if (distance <= nearestDistance) {
+            if (distance < nearestDistance) {
                 nearest = candidate;
                 nearestDistance = distance;
             }
@@ -482,67 +605,70 @@ export default class ShopScene extends Phaser.Scene {
         return nearest;
     }
 
-    // Cambia el contenido de la misma carta según el objeto cercano; la oculta si no hay objetivo.
+    // Cambia el contenido de la carta según el trigger en el que está el jugador; la oculta si no hay ninguno.
+    // La carta está siempre arriba en el centro, como la vista previa de las mejoras del nivel
     showTargetCard(target) {
         if (!target) {
-            // Oculta todas las piezas de la carta al salir del radio de cualquier objetivo.
-            this.cardBackground.setVisible(false);
-            this.cardCategory.setVisible(false);
-            this.cardIcon.setVisible(false);
-            this.cardSymbol.setVisible(false);
-            this.cardTitle.setVisible(false);
-            this.cardDescription.setVisible(false);
-            this.cardFooter.setVisible(false);
+            this.cardDom.setVisible(false);
             return;
         }
 
+        let category = '';
+        let price = '';
+        let title = '';
+        let description = '';
+        let footer = '';
+
         if (target.type === 'fountain') {
-            // La tarjeta informa si la fuente puede curar, ya se usó o el jugador está a tope.
-            const message = this.fountainUsed
-                ? 'FUENTE AGOTADA EN ESTA VISITA'
-                : this.player.health >= this.player.maxHealth
-                    ? 'VIDA AL MÁXIMO'
-                    : 'PULSA E PARA RECUPERAR TODA LA VIDA';
-            this.cardCategory.setText('SERVICIO // RECUPERACIÓN').setVisible(true);
-            this.cardIcon.setVisible(false);
-            this.cardSymbol.setText('+HP').setVisible(true);
-            this.cardTitle.setText('FUENTE DE RECUPERACIÓN').setVisible(true);
-            this.cardDescription.setText('Recupera toda la vida una vez por visita.').setVisible(true);
-            this.cardFooter.setText(message).setVisible(true);
+            // La carta dice si la fuente puede curar, ya se usó o el jugador está a tope
+            category = 'SERVICIO // RECUPERACIÓN';
+            title = 'FUENTE DE RECUPERACIÓN';
+            description = 'Recupera toda la vida una vez por visita.';
+            if (this.fountainUsed) {
+                footer = 'FUENTE AGOTADA EN ESTA VISITA';
+            }
+            else if (this.player.health >= this.player.maxHealth) {
+                footer = 'VIDA AL MÁXIMO';
+            }
+            else {
+                footer = 'PULSA E PARA RECUPERAR TODA LA VIDA';
+            }
         }
-        else if (target.type === 'entry' || target.type === 'exit') {
-            // Los portales solo publican el evento acordado; el flujo de niveles lo conectará después.
-            this.cardCategory.setText('PORTAL // TRANSICIÓN').setVisible(true);
-            this.cardIcon.setVisible(false);
-            this.cardSymbol.setText('>>').setVisible(true);
-            const label = target.type === 'entry' ? 'ENTRADA' : 'SALIDA';
-            this.cardTitle.setText(`PORTAL DE ${label}`).setVisible(true);
-            this.cardDescription.setText('Interacción pendiente de conectar al flujo de niveles.').setVisible(true);
-            this.cardFooter.setText('PULSA E PARA INTERACTUAR').setVisible(true);
+        else if (target.type === 'entry') {
+            // El portal de entrada es solo por donde se llega: no lleva a ningún sitio
+            category = 'PORTAL // ENTRADA';
+            title = 'PORTAL DE ENTRADA';
+            description = 'Por aquí has llegado desde el nivel.';
+            footer = 'LA SALIDA ES LA GRIETA DE LA DERECHA';
+        }
+        else if (target.type === 'exit') {
+            // La grieta lleva al siguiente nivel o, después de la última tienda, al jefe final
+            category = 'PORTAL // SALIDA';
+            title = 'GRIETA DE SALIDA';
+            description = this.mainGame.getNextLevelText();
+            footer = 'PULSA E PARA ENTRAR';
         }
         else {
-            // La oferta muestra el tier y el precio final, aplicando el descuento del jugador.
+            // La oferta muestra su información y el precio final (con el descuento del jugador)
             const offer = target.offer;
-            const tier = offer.kind === 'weapon' ? ` · TIER ${offer.tier}` : '';
-            const price = this.getFinalPrice(offer);
-            this.cardCategory.setText(
-                offer.kind === 'weapon' ? `ARMAMENTO // TIER ${offer.tier}` : 'MEJORA // PERMANENTE'
-            ).setVisible(true);
-            this.cardIcon.setTexture(
-                offer.kind === 'weapon' ? 'FloorWeapons' : offer.id,
-                offer.kind === 'weapon' ? FLOOR_WEAPON_FRAMES[offer.id] : 0
-            );
-            this.cardIcon.setScale(offer.kind === 'weapon' ? 0.19 : 1);
-            const animation = `${offer.id}_idle`;
-            if (this.anims.exists(animation)) this.cardIcon.play(animation, true);
-            this.cardIcon.setVisible(true);
-            this.cardSymbol.setVisible(false);
-            this.cardTitle.setText(`${offer.name}${tier}`).setVisible(true);
-            this.cardDescription.setText(offer.description).setVisible(true);
-            this.cardFooter.setText(`${price} ORO\nPULSA E PARA COMPRAR`).setVisible(true);
+            if (offer.kind === 'weapon') {
+                category = `ARMA // TIER ${offer.tier}`;
+            }
+            else {
+                category = 'MEJORA // PERMANENTE';
+            }
+            price = `${this.getFinalPrice(offer)} ORO`;
+            title = offer.name;
+            description = offer.description;
+            footer = 'PULSA E PARA COMPRAR';
         }
 
-        this.cardBackground.setVisible(true);
+        this.cardCategory.textContent = category;
+        this.cardPrice.textContent = price;
+        this.cardTitle.textContent = title;
+        this.cardDescription.textContent = description;
+        this.cardFooter.textContent = footer;
+        this.cardDom.setVisible(true);
     }
 
     // Redondea el precio con el descuento activo y evita que una oferta cueste menos de cero.
@@ -556,14 +682,17 @@ export default class ShopScene extends Phaser.Scene {
             this.useFountain();
             return;
         }
-        if (target.type === 'entry' || target.type === 'exit') {
-            // Contrato para conectar el flujo de niveles sin implementarlo aquí.
+        if (target.type === 'entry') {
+            this.showStatus('LA SALIDA ES LA GRIETA DE LA DERECHA');
+            return;
+        }
+        if (target.type === 'exit') {
+            // MainGame escucha este evento: cierra la tienda y carga el siguiente nivel
             this.mainGame.events.emit('shop-portal-interaction', {
                 portal: target.type,
                 x: target.x,
                 y: target.y
             });
-            this.showStatus(`PORTAL DE ${target.type === 'entry' ? 'ENTRADA' : 'SALIDA'}`);
             return;
         }
 
@@ -644,32 +773,16 @@ export default class ShopScene extends Phaser.Scene {
         this.player.health = this.player.maxHealth;
         this.fountainUsed = true;
         this.fountainVisual.stop().setFrame(6);
-        this.updateHealthText();
         this.showStatus(`+${restored} VIDA`);
     }
 
-    updateGoldText() {
-        // Lee el oro del jugador real en cada frame para reflejar cualquier compra.
-        if (this.goldText) this.goldText.setText(`ORO  ${this.player.gold}`);
-    }
-
-    updateHealthText() {
-        // Muestra la vida del jugador persistente, no la del avatar visual de la tienda.
-        if (this.healthText) {
-            this.healthText.setText(`VIDA  ${this.player.health}/${this.player.maxHealth}`);
-        }
-    }
-
     showStatus(message) {
-        // Cancela el desvanecimiento anterior para que el mensaje más reciente permanezca legible.
-        this.tweens.killTweensOf(this.statusText);
-        this.statusText.setText(message).setAlpha(1);
-        this.tweens.add({
-            targets: this.statusText,
-            alpha: 0,
-            delay: 900,
-            duration: 500
-        });
+        // Se vuelve a lanzar la animación de CSS (aparece y se desvanece) para que el mensaje
+        // más reciente siempre se lea entero
+        this.statusElement.textContent = message;
+        this.statusElement.classList.remove('shop-status--show');
+        void this.statusElement.offsetWidth;
+        this.statusElement.classList.add('shop-status--show');
     }
 
 }

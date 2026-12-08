@@ -10,7 +10,7 @@ import Level from '../World/Level.js';
 // ------------------------------------Armas-----------------------------------------
 import ShortRangeWeapon from '../Entities/Weapons/ShortRange/ShortRangeWeapon.js';
 import LongRangeWeapon from '../Entities/Weapons/LongRange/LongRangeWeapon.js';
-import Weapon from '../Entities/Weapons/Weapon.js';
+import Weapon, { WEAPON_SCALE } from '../Entities/Weapons/Weapon.js';
 
 // ------------------------------------UI-----------------------------------------
 import HUD from '../UI/HUD.js';
@@ -26,10 +26,14 @@ import MechanicalKeyboard from '../Entities/Weapons/ShortRange/MechanicalKeyboar
 import CPU from '../Entities/Weapons/ShortRange/CPU.js';
 import HDMICable from '../Entities/Weapons/ShortRange/HDMICable.js';
 import Puzzle from '../World/Puzzle.js';
+import Portal from '../World/Portal.js';
 
 // Recompensa base por enemigo y probabilidad de duplicarla cuando Suerte está activa.
 const COINS_PER_ENEMY = 1;
 const LUCKY_DOUBLE_COIN_CHANCE = 0.5;
+
+// Niveles normales antes del jefe. Recorrido: nivel 1 -> tienda -> nivel 2 -> tienda -> nivel 3 -> tienda -> jefe
+const LEVEL_COUNT = 3;
 
 /**
  * Escena principal.
@@ -42,10 +46,32 @@ export default class MainGame extends Phaser.Scene {
         super({ key: 'MainGame' });
     }
 
+    // Recibe en qué nivel estamos y, si venimos de otro nivel, cómo estaba el jugador.
+    // Partida nueva: scene.start('MainGame', { levelNumber: 1 })
+    // Siguiente nivel: scene.restart({ levelNumber: 2, savedPlayer: {...} })
+    init(data) {
+        this.levelNumber = 1;
+        this.savedPlayer = null;
+
+        if (data && data.levelNumber) {
+            this.levelNumber = data.levelNumber;
+        }
+        if (data && data.savedPlayer) {
+            this.savedPlayer = data.savedPlayer;
+        }
+
+        // Después del último nivel normal viene la sala del jefe
+        this.isBossLevel = this.levelNumber > LEVEL_COUNT;
+        this.portal = null;
+    }
+
     // Preload - método de las escenas donde se pueden cargar los recursos que necesitaremos
     preload() {
         // Cargamos el nivel y todas sus salas
         Level.preload(this);
+
+        // Portal (grieta) que aparece al limpiar el nivel
+        Portal.preload(this);
 
         // Cargamos la hoja de sprites del jugador
         this.load.spritesheet("player_right", "assets/images/entities/player/player_right.png", {
@@ -239,13 +265,20 @@ export default class MainGame extends Phaser.Scene {
         if (seed === null) {
             seed = Date.now();
         }
-        console.log('Semilla del nivel:', seed);
-        this.level = new Level(this, seed);
+        else {
+            // Con semilla fija, cada nivel sale distinto pero siempre igual
+            seed = seed + '_' + this.levelNumber;
+        }
+        console.log('Nivel', this.levelNumber, '- semilla:', seed);
+        this.level = new Level(this, seed, this.isBossLevel);
 
-        // Capturamos el evento que se genera al completar una sala y mostramos la interfaz
-        this.events.on('roomCleared', () => {
-            this.scene.launch('RewardsMenu');
-            this.scene.pause(this);
+        // Eventos de la escena. Los eventos NO se borran al reiniciar la escena (cambio de nivel),
+        // así que se quitan en 'shutdown' para que no se dupliquen
+        this.events.on('roomCleared', this.onRoomCleared, this);
+        this.events.on('shop-portal-interaction', this.onShopPortal, this);
+        this.events.once('shutdown', () => {
+            this.events.off('roomCleared', this.onRoomCleared, this);
+            this.events.off('shop-portal-interaction', this.onShopPortal, this);
         });
 
         const pauseOnTab = (event) => {
@@ -297,32 +330,40 @@ export default class MainGame extends Phaser.Scene {
         this.hud = new HUD(this);
         this.upgradePreview = new UpgradePreview(this);
 
-        // Armas iniciales: una de cada tipo, en los WeaponSpawn de la sala de inicio
         this.weapons = [];
-        for (const spawn of this.level.weaponSpawns) {
-            if (spawn.tipo === 'distancia') {
-                this.weapons.push(new CommandUSB(this, spawn.x, spawn.y));
-            }
-            else {
-                this.weapons.push(new MechanicalKeyboard(this, spawn.x, spawn.y));
-                this.weapons.push(new MechanicalKeyboard(this, spawn.x + 20, spawn.y));
-            }
-        }
+        this.upgrades = [];
 
-        // Las balas de las armas de distancia se destruyen al chocar con muros y puertas
-        for (const weapon of this.weapons) {
-            if (weapon instanceof LongRangeWeapon) {
-                this.level.addProjectiles(weapon.proyectiles);
-            }
+        if (this.savedPlayer) {
+            // Venimos de la tienda: el jugador sigue con su vida, oro, mejoras y armas
+            this.restorePlayerState(this.savedPlayer);
         }
+        else {
+            // Partida nueva. Armas iniciales: una de cada tipo, en los WeaponSpawn de la sala de inicio
+            for (const spawn of this.level.weaponSpawns) {
+                if (spawn.tipo === 'distancia') {
+                    this.weapons.push(new CommandUSB(this, spawn.x, spawn.y));
+                }
+                else {
+                    this.weapons.push(new MechanicalKeyboard(this, spawn.x, spawn.y));
+                    this.weapons.push(new MechanicalKeyboard(this, spawn.x + 20, spawn.y));
+                }
+            }
 
-        this.upgrades = [
-            new Upgrade(this, this.player.x, this.player.y - 50, 'Antivirus'),
-            new Upgrade(this, this.player.x + 50, this.player.y - 50, 'Overclock'),
-            new Upgrade(this, this.player.x + 100, this.player.y - 50, 'Turbo'),
-            new Upgrade(this, this.player.x - 50, this.player.y - 50, 'Luck'),
-            new Upgrade(this, this.player.x - 100, this.player.y - 50, 'CrackedLicense')
-        ];
+            // Las balas de las armas de distancia se destruyen al chocar con muros y puertas
+            for (const weapon of this.weapons) {
+                if (weapon instanceof LongRangeWeapon) {
+                    this.level.addProjectiles(weapon.proyectiles);
+                }
+            }
+
+            this.upgrades = [
+                new Upgrade(this, this.player.x, this.player.y - 50, 'Antivirus'),
+                new Upgrade(this, this.player.x + 50, this.player.y - 50, 'Overclock'),
+                new Upgrade(this, this.player.x + 100, this.player.y - 50, 'Turbo'),
+                new Upgrade(this, this.player.x - 50, this.player.y - 50, 'Luck'),
+                new Upgrade(this, this.player.x - 100, this.player.y - 50, 'CrackedLicense')
+            ];
+        }
 
         // Las mejoras quedan sobre la sala, pero por debajo del jugador.
         this.player.setDepth(3);
@@ -853,6 +894,9 @@ export default class MainGame extends Phaser.Scene {
         // Va al final porque los enemigos usan las animaciones creadas justo arriba
         this.level.spawnFirstWaves((name, x, y) => this.spawnEnemy(name, x, y));
 
+        // Cartel con el nivel en el que estamos
+        this.showLevelBanner();
+
         // Atajo temporal para probar la tienda sin depender del flujo de niveles.
         if (params.get('debugShop') === '1') {
             const openShopForTesting = (event) => {
@@ -1016,6 +1060,11 @@ export default class MainGame extends Phaser.Scene {
             ...this.puzzles.filter(puzzle => puzzle.active && !puzzle.puzzleState.used)
         ];
 
+        // El portal solo se puede usar cuando ya se ha abierto
+        if (this.portal && this.portal.isOpen && !this.portal.used) {
+            candidates.push(this.portal);
+        }
+
         let closest = null;
         let closestDistance = Infinity;
 
@@ -1093,6 +1142,195 @@ export default class MainGame extends Phaser.Scene {
     applyReward(upgrade) {
         Upgrade.applyToPlayer(this.player, upgrade);
         Upgrade.playCollectedEffect(this, this.player.x, this.player.y, upgrade, this.player.depth + 1);
+    }
+
+    // ------------------------------------CAMBIO DE NIVEL-----------------------------------------
+
+    // Se llama cada vez que se limpia una sala (evento 'roomCleared' que lanza Room)
+    onRoomCleared(room) {
+        // Menú de recompensa, como hasta ahora
+        this.scene.launch('RewardsMenu');
+        this.scene.pause();
+
+        // Si ya no queda ninguna sala con enemigos, se abre la grieta en la sala recién limpiada
+        if (this.level.isCleared() && !this.portal) {
+            this.spawnPortal(room);
+        }
+    }
+
+    // Crea el portal. En un nivel normal lleva a la tienda; en la sala del jefe, al final del juego
+    spawnPortal(room) {
+        const position = this.findPortalPosition(room);
+
+        let onEnter;
+        if (this.isBossLevel) {
+            onEnter = () => this.finishGame();
+        }
+        else {
+            onEnter = () => this.goToShop();
+        }
+
+        this.portal = new Portal(this, position.x, position.y, onEnter);
+        // Encima del suelo y de la sala, pero por debajo del jugador
+        this.portal.setDepth(2.5);
+    }
+
+    // Busca dónde poner el portal: el centro de la sala si está libre; si no, donde está el jugador
+    findPortalPosition(room) {
+        const x = room.bounds.centerX;
+        const y = room.bounds.centerY + 48; // y son los pies: así la grieta queda centrada en la sala
+
+        // Se comprueba el centro de la grieta y sus pies en las capas que chocan
+        const layers = [room.walls, room.decor];
+        let blocked = false;
+        for (const layer of layers) {
+            const feetTile = layer.getTileAtWorldXY(x, y - 8);
+            const centerTile = layer.getTileAtWorldXY(x, y - 48);
+            if ((feetTile && feetTile.collides) || (centerTile && centerTile.collides)) {
+                blocked = true;
+            }
+        }
+
+        if (blocked) {
+            return { x: this.player.x, y: this.player.y };
+        }
+        return { x: x, y: y };
+    }
+
+    // Portal de un nivel normal: se abre la tienda encima del nivel, que queda en pausa.
+    // La tienda usa el mismo jugador (vida, oro, armas)
+    goToShop() {
+        this.scene.launch('ShopScene', { previousScene: 'MainGame' });
+        this.scene.pause();
+    }
+
+    // La tienda avisa con 'shop-portal-interaction' cuando se usa uno de sus portales
+    onShopPortal(data) {
+        if (data.portal === 'exit') {
+            this.goToNextLevel();
+        }
+    }
+
+    // Guarda el jugador y vuelve a crear la escena con el siguiente nivel (o la sala del jefe)
+    goToNextLevel() {
+        const savedPlayer = this.savePlayerState();
+        this.scene.stop('ShopScene');
+        this.scene.restart({ levelNumber: this.levelNumber + 1, savedPlayer: savedPlayer });
+    }
+
+    // Texto de la grieta de la tienda: a dónde lleva
+    getNextLevelText() {
+        const next = this.levelNumber + 1;
+        if (next > LEVEL_COUNT) {
+            return 'Lleva a la sala del jefe final.';
+        }
+        return 'Lleva al nivel ' + next + ' de ' + LEVEL_COUNT + '.';
+    }
+
+    // Portal de la sala del jefe: fin del juego
+    finishGame() {
+        this.sound.stopAll();
+        this.scene.start('Credits');
+    }
+
+    // Copia lo que el jugador debe conservar entre niveles. Las armas se guardan como
+    // nombre + tier, porque los objetos de la escena se borran al reiniciarla
+    savePlayerState() {
+        const player = this.player;
+
+        const weapons = [];
+        for (const weapon of player.weapons) {
+            if (weapon) {
+                weapons.push({ name: weapon.imgKey, tier: weapon.tier });
+            }
+            else {
+                weapons.push(null);
+            }
+        }
+
+        return {
+            health: player.health,
+            maxHealth: player.maxHealth,
+            damage: player.damage,
+            attackSpeed: player.attackSpeed,
+            gold: player.gold,
+            shopDiscount: player.shopDiscount,
+            lucky: player.lucky,
+            upgradeList: [...player.upgradeList],
+            weapons: weapons,
+            activeSlot: player.activeSlot
+        };
+    }
+
+    // Deja al jugador nuevo igual que estaba al final del nivel anterior
+    restorePlayerState(saved) {
+        const player = this.player;
+
+        player.maxHealth = saved.maxHealth;
+        player.health = saved.health;
+        player.damage = saved.damage;
+        player.attackSpeed = saved.attackSpeed;
+        player.gold = saved.gold;
+        player.shopDiscount = saved.shopDiscount;
+        player.lucky = saved.lucky;
+        player.upgradeList = [...saved.upgradeList];
+
+        // Se vuelve a crear cada arma, se sube a su tier y se pone en su ranura, ya en la mano
+        for (let slot = 0; slot < saved.weapons.length; slot++) {
+            const data = saved.weapons[slot];
+            if (!data) {
+                continue;
+            }
+
+            const weapon = this.createWeapon(data.name, player.x, player.y);
+            if (!weapon) {
+                continue;
+            }
+            while (weapon.tier < data.tier) {
+                weapon.tierUp();
+            }
+
+            // Igual que al recoger un arma del suelo
+            weapon.taken = true;
+            weapon.stop();
+            weapon.setTexture(weapon.imgKey, 0);
+            weapon.setGripOrigin();
+            weapon.setScale(weapon.spriteData.heldScale ?? WEAPON_SCALE);
+
+            // Solo se ve el arma de la ranura activa
+            weapon.setVisible(slot === saved.activeSlot);
+
+            player.weapons[slot] = weapon;
+            this.weapons.push(weapon);
+        }
+
+        player.activeSlot = saved.activeSlot;
+    }
+
+    // Muestra unos segundos en qué nivel estamos
+    showLevelBanner() {
+        let text = 'NIVEL ' + this.levelNumber + ' / ' + LEVEL_COUNT;
+        if (this.isBossLevel) {
+            text = 'JEFE FINAL';
+        }
+
+        const font = getComputedStyle(document.documentElement).getPropertyValue('--font-term').trim();
+        const banner = this.add.text(this.scale.width / 2, 70, text, {
+            fontFamily: font || 'monospace',
+            fontSize: '20px',
+            color: '#5dff3a',
+            stroke: '#17121b',
+            strokeThickness: 4
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(1000);
+
+        // Se queda un momento y desaparece poco a poco
+        this.tweens.add({
+            targets: banner,
+            alpha: 0,
+            delay: 1800,
+            duration: 700,
+            onComplete: () => banner.destroy()
+        });
     }
 
     Glitch(options = {}) {

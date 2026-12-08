@@ -60,6 +60,11 @@ const TILESETS = [
 // Profundidad de los muros de abajo: por encima de las entidades (3-4) y por debajo del HUD (1000)
 const WALLS_FRONT_DEPTH = 10;
 
+// Jefe final: vida multiplicada, tamaño y color (rosa de la grieta)
+const BOSS_HEALTH_MULTIPLIER = 8;
+const BOSS_SCALE = 1.4;
+const BOSS_TINT = 0xff7ab8;
+
 export default class Room {
 
     static preload(scene, key, jsonPath) {
@@ -391,6 +396,14 @@ export default class Room {
         return created;
     }
 
+    // Convierte un enemigo normal en el jefe final: mucha más vida, más grande y de otro color
+    makeBoss(enemy) {
+        enemy.maxHealth = enemy.maxHealth * BOSS_HEALTH_MULTIPLIER;
+        enemy.health = enemy.maxHealth;
+        enemy.setScale(enemy.scaleX * BOSS_SCALE, enemy.scaleY * BOSS_SCALE);
+        enemy.setTint(BOSS_TINT);
+    }
+
     // Crea la oleada 1 que estara congelada antes de entrar a la sala
     // Esta la llama Level al empezar el nivel
     spawnFirstWave(spawnEnemy){
@@ -436,6 +449,11 @@ export default class Room {
 
             this.playSpawnEffect(spawn.x, spawn.y, () => {
                 const enemy = spawnEnemy(spawn.enemy, spawn.x, spawn.y);
+
+                // En Tiled, el EnemySpawn del jefe final tiene la propiedad boss = true
+                if (spawn.boss) {
+                    this.makeBoss(enemy);
+                }
                 this.addEnemy(enemy);
                 this.addEnemyProjectiles(enemy);
 

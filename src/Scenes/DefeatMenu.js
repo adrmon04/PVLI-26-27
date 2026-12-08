@@ -65,7 +65,7 @@ export default class DefeatMenu extends Phaser.Scene {
 			newGameButton.play("newGameButtonAnimation");
 			// Para que hasta que no termine la animación no se cambie de escena
 			newGameButton.once("animationcomplete-newGameButtonAnimation", () => {
-				this.scene.start("MainGame");
+				this.scene.start("MainGame", { levelNumber: 1 }); // Siempre desde el nivel 1
 			});
 		});
 

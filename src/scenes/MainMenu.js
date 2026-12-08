@@ -145,7 +145,7 @@ export default class MainMenu extends Phaser.Scene {
             this.startButton.disableInteractive();
             this.startButton.play('startButtonAnimation');
             this.startButton.once('animationcomplete-startButtonAnimation', () => {
-                this.scene.start('MainGame');
+                this.scene.start('MainGame', { levelNumber: 1 }); // Partida nueva: nivel 1
             });
         });
 

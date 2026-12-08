@@ -11,10 +11,11 @@ import LevelGenerator from './LevelGenerator.js';
  * Carga todas las salas del catálogo y los puentes. Llamar desde el preload() de la escena.
  * @param {Phaser.Scene} scene - Escena que carga los archivos
  *
- * ---------- constructor(scene, seed) ----------
+ * ---------- constructor(scene, seed, isBoss) ----------
  * Genera y monta el nivel. Llamar desde el create() de la escena, ANTES de crear al jugador.
  * @param {Phaser.Scene} scene - Escena donde se crea el nivel
  * @param {number|string} seed - Semilla: con la misma semilla sale el mismo nivel
+ * @param {boolean} [isBoss=false] - Si es true, el nivel es solo la sala del jefe final (sin puentes)
  *
  * ---------- addEntity(entity) ----------
  * Hace que una entidad choque con los muros y puertas de todas las salas y puentes.
@@ -42,7 +43,12 @@ const CATALOG = {
         'Sala_05_Almacen_Troyano', 'Sala_06_Pasillos_PopUp', 'Sala_07_Anillo_Profesor', 'Sala_08_Servidores',
         'Sala_09_Laboratorio_Troyano', 'Sala_10_Estudio'],
     puzzle: ['Sala_Puzle_01_Terminal'],
+    // Sala del jefe final (50x50 tiles, el doble que una normal): solo sale después de la tercera tienda
+    boss: ['Sala_Jefe_Final'],
 };
+
+// Dónde empieza el jugador en la sala del jefe: abajo en el centro, dentro de la zona de entrada
+const BOSS_PLAYER_START = { x: 800, y: 1400 };
 
 // Mismo identificador de casilla que en LevelGenerator
 const id = (row, col) => row + ',' + col;
@@ -60,8 +66,14 @@ export default class Level {
     }
 
     // Inicializa los datos de la instancia.
-    constructor(scene, seed) {
+    constructor(scene, seed, isBoss = false) {
         this.scene = scene;
+
+        // Nivel del jefe: una sola sala, sin puentes ni armas iniciales
+        if (isBoss) {
+            this.createBossLevel(scene);
+            return;
+        }
 
         // 1) Se genera la matriz y la lista de salas { row, col, type }
         const generator = new LevelGenerator(seed);
@@ -174,6 +186,31 @@ export default class Level {
             this.bounds = Phaser.Geom.Rectangle.Union(this.bounds, part.bounds);
         }
         scene.physics.world.setBounds(this.bounds.x, this.bounds.y, this.bounds.width, this.bounds.height);
+    }
+
+    // Monta el nivel del jefe final: solo su sala, en (0, 0)
+    createBossLevel(scene) {
+        const room = new Room(scene, CATALOG.boss[0], 0, 0);
+        room.type = 'boss';
+
+        this.rooms = [room];
+        this.bridges = [];
+        this.start = room;
+        this.playerStart = BOSS_PLAYER_START;
+        this.weaponSpawns = [];
+
+        this.bounds = Phaser.Geom.Rectangle.Clone(room.bounds);
+        scene.physics.world.setBounds(this.bounds.x, this.bounds.y, this.bounds.width, this.bounds.height);
+    }
+
+    // true cuando todas las salas del nivel están limpias (entonces aparece el portal)
+    isCleared() {
+        for (const room of this.rooms) {
+            if (room.state !== 'cleared') {
+                return false;
+            }
+        }
+        return true;
     }
 
     spawnFirstWaves(spawnEnemy){

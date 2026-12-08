@@ -18,6 +18,11 @@ let config = {
 	height: 480,
 	// Div interior del marco CRT: Phaser ajusta el canvas a su tamaño
 	parent: 'gameCanvas',
+	// Contenedor para los DOMElement de Phaser (HTML encima del canvas, por ejemplo la carta de la tienda).
+	// Phaser lo coloca y lo escala igual que el canvas
+	dom: {
+		createContainer: true
+	},
 	pixelArt: true,
 	scale: {
 		mode: Phaser.Scale.FIT

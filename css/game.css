@@ -489,6 +489,116 @@ a:hover {
 	image-rendering: pixelated;
 }
 
+/* Contenedor de los DOMElement de Phaser (HTML encima del canvas).
+   #gameCanvas centra el canvas con grid. El contenedor va en la misma celda y se escala desde su centro,
+   así queda justo encima del canvas (Phaser lo escala desde la esquina de arriba a la izquierda) */
+#gameCanvas {
+	/* Una sola celda del tamaño del hueco: así el contenedor (854x480 antes de escalar) no la agranda */
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1fr);
+}
+
+#gameCanvas > canvas,
+#gameCanvas > div {
+	grid-area: 1 / 1;
+}
+
+#gameCanvas > div {
+	position: relative !important;
+	/* Por encima del canvas (z-index 1): Phaser mete el contenedor antes que el canvas en la página */
+	z-index: 2;
+	transform-origin: center center !important;
+}
+
+/* ---------- Carta de la tienda (DOMElement de Phaser) ----------
+   Las medidas están en píxeles del juego (854x480): Phaser escala el contenedor con el canvas */
+.shop-card {
+	position: relative;
+	width: 260px;
+	height: 78px;
+	padding: 8px 12px 7px;
+	display: flex;
+	flex-direction: column;
+	font-family: var(--font-term);
+	color: var(--ice);
+	background:
+		repeating-linear-gradient(to bottom, transparent 0 3px, rgba(255, 255, 255, 0.02) 3px 4px),
+		linear-gradient(180deg, rgba(10, 15, 31, 0.97), rgba(7, 10, 22, 0.97));
+	border: 1px solid var(--phosphor);
+	box-shadow: inset 0 0 14px rgba(93, 255, 58, 0.12);
+	clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px),
+		calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+}
+
+/* Línea de neón arriba, como los paneles de la página */
+.shop-card::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: 10px;
+	width: 45%;
+	height: 2px;
+	background: linear-gradient(90deg, var(--cyan), transparent);
+}
+
+.shop-card__top {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+}
+
+.shop-card__category {
+	font-size: 8px;
+	letter-spacing: 0.08em;
+	color: var(--cyan);
+}
+
+.shop-card__price {
+	font-size: 12px;
+	color: var(--phosphor);
+	text-shadow: 0 0 6px rgba(93, 255, 58, 0.45);
+}
+
+.shop-card__title {
+	margin-top: 1px;
+	font-size: 11px;
+	color: var(--ice);
+}
+
+.shop-card__description {
+	flex: 1;
+	margin-top: 2px;
+	font-size: 8px;
+	line-height: 1.25;
+	color: var(--muted);
+}
+
+.shop-card__footer {
+	font-size: 8px;
+	letter-spacing: 0.08em;
+	text-align: center;
+	color: var(--phosphor);
+}
+
+/* Mensajes de la tienda (compra, oro insuficiente...): aparecen y se desvanecen */
+.shop-status {
+	font-family: var(--font-term);
+	font-size: 12px;
+	white-space: nowrap;
+	color: var(--phosphor);
+	text-shadow: 0 0 2px #17121b, 0 0 4px #17121b, 1px 1px 0 #17121b;
+	opacity: 0;
+}
+
+.shop-status--show {
+	animation: shop-status-fade 1.4s ease-out forwards;
+}
+
+@keyframes shop-status-fade {
+	0%, 64% { opacity: 1; }
+	100% { opacity: 0; }
+}
+
 /* ---------- Botón de pantalla completa ---------- */
 .fullscreen-btn {
 	position: absolute;
