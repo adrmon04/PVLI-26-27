@@ -109,6 +109,21 @@ export default class Enemy extends Entity {
         return true;
     }
 
+    // Recibe daño. Si sobrevive al golpe suena un "crunch" digital
+    takeDamage(amount) {
+        const wasAlive = !this.isDead;
+        const survives = super.takeDamage(amount);
+
+        if (wasAlive && survives && amount > 0) {
+            this.scene.sound.play(
+                `enemyHurt${Phaser.Math.Between(1, 3)}`,
+                { volume: 0.3 }
+            );
+        }
+
+        return survives;
+    }
+
     die() {
         // Avisa al juego antes de que la entidad base marque la muerte y reproduzca su animación.
         // La guardia evita emitir el evento más de una vez si die() se invoca repetidamente.

@@ -35,6 +35,9 @@ const LUCKY_DOUBLE_COIN_CHANCE = 0.5;
 // Niveles normales antes del jefe. Recorrido: nivel 1 -> tienda -> nivel 2 -> tienda -> nivel 3 -> tienda -> jefe
 const LEVEL_COUNT = 3;
 
+// Sonidos cortos que se dejan terminar aunque se cambie de escena (ver stopSoundsExcept)
+const SOUNDS_THAT_FINISH = ['portalEnter', 'humanDeath'];
+
 /**
  * Escena principal.
  * @extends Phaser.Scene
@@ -99,11 +102,7 @@ export default class MainGame extends Phaser.Scene {
             const preservedMusic = this.preserveCombatMusicForDefeat
                 ? this.combatMusic
                 : null;
-            this.sound.getAll().forEach(sound => {
-                if (sound !== preservedMusic) {
-                    sound.stop();
-                }
-            });
+            this.stopSoundsExcept(preservedMusic);
             this.mainGameMusic.destroy();
             if (!preservedMusic) {
                 this.combatMusic.destroy();
@@ -896,7 +895,7 @@ export default class MainGame extends Phaser.Scene {
                     if (!hitWeapon.enemiesAffectedByHit.has(enemyBox.owner)) {
                         hitWeapon.enemiesAffectedByHit.add(enemyBox.owner);
                         enemyBox.owner.takeDamage(hitWeapon.getDamage());
-                    hitWeapon.playImpactSound();
+                        hitWeapon.playImpactSound();
                     }
                 });
             }
@@ -990,7 +989,7 @@ export default class MainGame extends Phaser.Scene {
                 this.physics.add.overlap(enemy.hurtbox, weapon, (enemyBox, hitWeapon) => {
                     if (!hitWeapon.enemiesAffectedByHit.has(enemyBox.owner)) {
                         hitWeapon.enemiesAffectedByHit.add(enemyBox.owner);
-                        enemyBox.owner.takeDamage(hitWeapon.damage);
+                        enemyBox.owner.takeDamage(hitWeapon.getDamage());
                         hitWeapon.playImpactSound();
                     }
                 });
@@ -1026,6 +1025,28 @@ export default class MainGame extends Phaser.Scene {
         // Si ya no queda ninguna sala con enemigos, se abre la grieta en la sala recién limpiada
         if (this.level.isCleared() && !this.portal) {
             this.spawnPortal(room);
+        }
+    }
+
+    // Para los sonidos al salir de la partida o al abrir la tienda.
+    // La música indicada se conserva, y los sonidos cortos de SOUNDS_THAT_FINISH se dejan terminar
+    // (si no, el grito de muerte o el sonido del portal se cortarían en el mismo frame en que empiezan)
+    stopSoundsExcept(musicToKeep) {
+        for (const sound of this.sound.getAll()) {
+            if (sound === musicToKeep) {
+                continue;
+            }
+
+            let letFinish = false;
+            for (const prefix of SOUNDS_THAT_FINISH) {
+                if (sound.key.startsWith(prefix)) {
+                    letFinish = true;
+                }
+            }
+
+            if (!letFinish) {
+                sound.stop();
+            }
         }
     }
 
@@ -1094,7 +1115,7 @@ export default class MainGame extends Phaser.Scene {
     // Portal de un nivel normal: se abre la tienda encima del nivel, que queda en pausa.
     // La tienda usa el mismo jugador (vida, oro, armas)
     goToShop() {
-        this.sound.stopAll();
+        this.stopSoundsExcept(null);
         this.scene.launch('ShopScene', { previousScene: 'MainGame' });
         this.scene.pause();
     }
@@ -1124,8 +1145,10 @@ export default class MainGame extends Phaser.Scene {
 
     // Portal de la sala del jefe: fin del juego
     finishGame() {
-        this.sound.stopAll();
-        this.scene.start('Credits');
+        this.stopSoundsExcept(null);
+        // Se pasa music: null para que Credits cree su propia música. Si no se pasan datos,
+        // Phaser reutiliza los de la última vez que se abrió Credits (una música ya destruida)
+        this.scene.start('Credits', { music: null });
     }
 
     // Copia lo que el jugador debe conservar entre niveles. Las armas se guardan como

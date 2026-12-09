@@ -77,6 +77,21 @@ export default class Bridge {
             }
         }
 
+        // El tile que queda justo debajo de cada puerta es el techo del muro (wall_cap, en WallsFront),
+        // que no choca. Como Level quita el muro de la sala que había debajo del puente, por ahí
+        // quedaba un hueco y el jugador podía rodear la puerta por abajo. Se hace sólido ese tile
+        for (const doorTile of this.doorTiles) {
+            const doorBelow = this.door.getTileAt(doorTile.x, doorTile.y + 1);
+            if (doorBelow !== null) {
+                continue; // Sigue habiendo puerta debajo: no es el final de la puerta
+            }
+
+            const wallBelow = this.wallsFront.getTileAt(doorTile.x, doorTile.y + 1);
+            if (wallBelow !== null) {
+                wallBelow.setCollision(true);
+            }
+        }
+
         // Rectángulo que ocupa el puente en el mundo. Level lo usa para quitar el muro de las salas que queda debajo
         this.bounds = new Phaser.Geom.Rectangle(x, y, this.tileMap.widthInPixels, this.tileMap.heightInPixels);
 

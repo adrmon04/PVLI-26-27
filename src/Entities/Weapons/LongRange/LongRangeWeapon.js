@@ -76,6 +76,18 @@ export default class LongRangeWeapon extends Weapon {
         };
     }
 
+    // true si entre los pies del jugador y la boca del arma hay un muro
+    isMuzzleInsideWall(muzzle) {
+        const level = this.scene.level;
+        const player = this.scene.player;
+        if (!level || !player || !player.body) {
+            return false;
+        }
+
+        const feet = player.body.center;
+        return level.isBlockedBetween(feet.x, feet.y, muzzle.x, muzzle.y);
+    }
+
     // Dispara un proyectil hacia el objetivo
     Fire(targetX, targetY, remainingBullets = this.burstSize) {
         const fireInterval = 500 / this.attackSpeed; // Intervalo entre disparos en milisegundos
@@ -90,6 +102,17 @@ export default class LongRangeWeapon extends Weapon {
 
         // Se crea el proyectil dentro del grupo proyectiles, en la boca del arma
         const muzzle = this.getMuzzle();
+
+        // Si la boca del arma está metida en un muro (jugador pegado a él), el proyectil
+        // choca en el acto: no se crea, porque si naciera dentro del muro lo atravesaría
+        if (this.isMuzzleInsideWall(muzzle)) {
+            remainingBullets--;
+            if (remainingBullets > 0) setTimeout(() => {
+                this.Fire(targetX, targetY, remainingBullets);
+            }, fireInterval);
+            return;
+        }
+
         const proyectile = this.proyectiles.create(muzzle.x, muzzle.y);
         proyectile.enemiesPenetrated = this.penetration;
         proyectile.hitEnemies = new Set();

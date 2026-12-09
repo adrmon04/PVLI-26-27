@@ -57,12 +57,21 @@ export default class Spambot extends Enemy {
             if (anim.key == ('spambot_attack_' + this.lastDirection)
                 && frame.index == 4) {
 
-                    // Se crea el proyectil dentro del grupo proyectiles
-                    const proyectile = this.proyectiles.create(this.hurtbox.x, this.hurtbox.y);
                     this.scene.sound.play(
                         `spambotShot${Phaser.Math.Between(1, 4)}`,
                         { volume: 0.35 }
                     );
+
+                    // Si el punto donde nace el proyectil está dentro de un muro (Spambot pegado a él),
+                    // el disparo choca en el acto: si se creara ahí, atravesaría el muro
+                    const level = this.scene.level;
+                    const feet = this.body.center;
+                    if (level && level.isBlockedBetween(feet.x, feet.y, this.hurtbox.x, this.hurtbox.y)) {
+                        return;
+                    }
+
+                    // Se crea el proyectil dentro del grupo proyectiles
+                    const proyectile = this.proyectiles.create(this.hurtbox.x, this.hurtbox.y);
                     if (this.proyectileAspect == 1) this.proyectileAspect = 0;
                     else ++this.proyectileAspect;
 

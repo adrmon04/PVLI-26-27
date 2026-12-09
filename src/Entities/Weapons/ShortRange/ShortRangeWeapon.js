@@ -106,7 +106,18 @@ export default class ShortRangeWeapon extends Weapon {
     // Reproduce el sonido propio del arma al empezar el ataque
     playAttackSound() {
         if (this.imgKey === 'MechanicalKeyboard') {
-            this.scene.sound.play('weaponKeyClick', { volume: 0.3 });
+            // Ráfaga de teclas (clac-clac-clac), más fuerte que un solo clic
+            this.scene.sound.play(
+                `keyboardClack${Phaser.Math.Between(1, 3)}`,
+                { volume: 0.55 }
+            );
+        }
+        else if (this.imgKey === 'CPU') {
+            // Golpe pesado: barrido con zumbido eléctrico
+            this.scene.sound.play(
+                `cpuSwing${Phaser.Math.Between(1, 2)}`,
+                { volume: 0.5 }
+            );
         }
         else if (this.imgKey === 'HDMICable') {
             this.scene.sound.play(

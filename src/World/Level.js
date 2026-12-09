@@ -203,6 +203,41 @@ export default class Level {
         scene.physics.world.setBounds(this.bounds.x, this.bounds.y, this.bounds.width, this.bounds.height);
     }
 
+    // true si entre dos puntos del mundo hay algún muro o puerta que choca.
+    // Sirve para los proyectiles: se crean en la boca del arma, que puede quedar DENTRO de un muro
+    // cuando quien dispara está pegado a él. Arcade no detecta el choque con un tile si el cuerpo
+    // ya está metido más de 16 px (tileBias), así que el proyectil lo atravesaría.
+    // Se comprueba la línea desde los pies de quien dispara (que nunca están dentro de un muro)
+    // hasta donde nace el proyectil, mirando un punto cada pocos píxeles
+    isBlockedBetween(fromX, fromY, toX, toY) {
+        const STEP = 4;
+        const distance = Phaser.Math.Distance.Between(fromX, fromY, toX, toY);
+        const steps = Math.max(1, Math.ceil(distance / STEP));
+
+        // Capas que paran los proyectiles: las mismas que usan Room.addProjectiles y Bridge.addProjectiles
+        const layers = [];
+        for (const part of [...this.rooms, ...this.bridges]) {
+            for (const layer of [part.walls, part.door, part.wallsFront]) {
+                if (layer) {
+                    layers.push(layer);
+                }
+            }
+        }
+
+        for (let i = 0; i <= steps; i++) {
+            const x = fromX + (toX - fromX) * i / steps;
+            const y = fromY + (toY - fromY) * i / steps;
+
+            for (const layer of layers) {
+                const tile = layer.getTileAtWorldXY(x, y);
+                if (tile && tile.collides) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     // true cuando todas las salas del nivel están limpias (entonces aparece el portal)
     isCleared() {
         for (const room of this.rooms) {

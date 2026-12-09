@@ -32,6 +32,10 @@ export default class Trojan extends Enemy {
                     { volume: 0.45 }
                 );
             }
+            // Barrido digital al salir de su escondite
+            else if (anim.key === 'trojan_appear') {
+                this.scene.sound.play('trojanAppear', { volume: 0.4 });
+            }
         });
 
         this.on('animationcomplete', (anim) => {

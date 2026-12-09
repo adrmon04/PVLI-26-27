@@ -75,7 +75,9 @@ export default class DefeatMenu extends Phaser.Scene {
 			this.sound.play('uiBack');
 			mainMenuButton.play("mainMenuButtonAnimation");
 			mainMenuButton.once("animationcomplete-mainMenuButtonAnimation", () => {
-				this.scene.start("MainMenu");
+				// music: null para que MainMenu cree su música. Sin datos, Phaser reutilizaría
+				// los de la última vez (la música que venía de Credits, ya destruida)
+				this.scene.start("MainMenu", { music: null });
 			});
 		});
 	}

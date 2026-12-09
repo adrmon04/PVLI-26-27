@@ -41,6 +41,14 @@ export default class Popup extends Enemy {
             if (anim.key === 'pop-up_appear') {
                 this.scene.sound.play('uiOpen', { volume: 0.35 });
             }
+            // Pitido de error al prepararse para explotar
+            else if (anim.key === 'pop-up_attack') {
+                this.scene.sound.play('popupAttack', { volume: 0.35 });
+            }
+            // Estallido al explotar
+            else if (anim.key === 'pop-up_explode') {
+                this.scene.sound.play('popupExplode', { volume: 0.5 });
+            }
         });
 
         // Añadimos estos listeners de las animaciones para gestionarlas y evitar que se interrumpan unas

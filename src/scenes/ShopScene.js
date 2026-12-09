@@ -57,7 +57,7 @@ export default class ShopScene extends Phaser.Scene {
         this.mainGame = this.previousScene ? this.scene.get(this.previousScene) : null;
         if (!this.mainGame?.player) {
             console.error('ShopScene requiere una partida activa para mostrar la tienda.');
-            this.scene.start('MainMenu');
+            this.scene.start('MainMenu', { music: null });
             return;
         }
 

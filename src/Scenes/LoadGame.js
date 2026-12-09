@@ -279,6 +279,19 @@ export default class LoadGame extends Phaser.Scene {
         this.load.audio('puzzleFail', 'Assets/audio/puzzle/zapThreeToneDown.ogg');
 
         this.load.audio('weaponKeyClick', 'Assets/audio/weapons/mechanicalKeyboard/weaponKeyClick.ogg');
+
+        // Sonidos sintetizados: ráfaga del teclado, golpe de la CPU y sonidos de los enemigos
+        for (let index = 1; index <= 3; index++) {
+            this.load.audio(`keyboardClack${index}`, `Assets/audio/weapons/mechanicalKeyboard/keyboardClack${index}.wav`);
+            this.load.audio(`enemyHurt${index}`, `Assets/audio/enemies/common/enemyHurt${index}.wav`);
+        }
+        for (let index = 1; index <= 2; index++) {
+            this.load.audio(`cpuSwing${index}`, `Assets/audio/weapons/cpu/cpuSwing${index}.wav`);
+        }
+        this.load.audio('bugBite', 'Assets/audio/enemies/bug/bugBite.wav');
+        this.load.audio('popupAttack', 'Assets/audio/enemies/popup/popupAttack.wav');
+        this.load.audio('popupExplode', 'Assets/audio/enemies/popup/popupExplode.wav');
+        this.load.audio('trojanAppear', 'Assets/audio/enemies/trojan/trojanAppear.wav');
         this.load.audio('weaponCableSlice1', 'Assets/audio/weapons/hdmiCable/weaponCableSlice1.ogg');
         this.load.audio('weaponCableSlice2', 'Assets/audio/weapons/hdmiCable/weaponCableSlice2.ogg');
 

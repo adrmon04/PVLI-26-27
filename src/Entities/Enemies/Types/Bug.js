@@ -27,6 +27,8 @@ export default class Bug extends Enemy {
         this.on('animationstart', (anim) => {
             if (anim.key === 'bug_walk') playBlip(0.2);
             else if (anim.key === 'bug_death') playBlip(0.4);
+            // Mordisco en cada ataque
+            else if (anim.key === 'bug_attack') this.scene.sound.play('bugBite', { volume: 0.4 });
         });
         this.on('animationrepeat', (anim) => {
             if (anim.key === 'bug_walk') playBlip(0.2);
