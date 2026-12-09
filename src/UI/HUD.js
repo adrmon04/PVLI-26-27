@@ -71,7 +71,7 @@ export default class HUD {
 
         // Moneda animada y contador en la esquina inferior derecha.
         this.coinIcon = fijarEnPantalla(
-            scene.add.sprite(scene.scale.width - 58, scene.scale.height - 60, 'hudCoin')
+            scene.add.sprite(scene.scale.width - 55, scene.scale.height - 60, 'hudCoin')
                 .setDisplaySize(24, 24),
             0.9
         );
@@ -79,7 +79,7 @@ export default class HUD {
 
         // Texto de cuantas monedas tiene el player
         this.coinText = fijarEnPantalla(
-            scene.add.text(scene.scale.width - 42, scene.scale.height - 59, '0', {
+            scene.add.text(scene.scale.width - 41, scene.scale.height - 59, '0', {
                 fontSize: '20px',
                 color: '#ffffff'
             }).setOrigin(0, 0.5),
@@ -88,7 +88,7 @@ export default class HUD {
 
         // Panel gris oscuro ligeramente mayor que el texto del contador de monedas.
         this.coinTextPanel = fijarEnPantalla(
-            scene.add.rectangle(scene.scale.width - 50, scene.scale.height - 60, 58, 32, 0x202020),
+            scene.add.rectangle(scene.scale.width - 35, scene.scale.height - 60, 75, 32, 0x202020),
             1
         ).setOrigin(0.5).setDepth(this.uiDepth - 1);
         this.lastGold = null;
