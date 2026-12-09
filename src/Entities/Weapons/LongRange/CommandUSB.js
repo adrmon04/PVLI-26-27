@@ -3,7 +3,7 @@ import LongRangeWeapon from './LongRangeWeapon.js';
  * Clase que extiende la clase arma de largo alcance
  * @extends LongRangeWeapon
 */
-const ATTACK_SPEED = 3, // Ataques por segundo
+const ATTACK_SPEED = 1.5, // Ataques por segundo
       DAMAGE = 20, // Daño que inflige el arma
       RANGE = 150, // Rango del arma
       PROJECTILE_SPEED = 300, // Velocidad del proyectil

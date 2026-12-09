@@ -177,7 +177,7 @@ export default class MainGame extends Phaser.Scene {
             // Partida nueva. Armas iniciales: una de cada tipo, en los WeaponSpawn de la sala de inicio
             for (const spawn of this.level.weaponSpawns) {
                 if (spawn.tipo === 'distancia') {
-                    this.weapons.push(new CommandUSB(this, spawn.x, spawn.y));
+                    this.weapons.push(new PortablePrinter(this, spawn.x, spawn.y));
                 }
                 else {
                     this.weapons.push(new MechanicalKeyboard(this, spawn.x, spawn.y));
@@ -1016,11 +1016,13 @@ export default class MainGame extends Phaser.Scene {
 
     // Se llama cada vez que se limpia una sala (evento 'roomCleared' que lanza Room)
     onRoomCleared(room) {
-        this.sound.getAllPlaying()
-            .filter(sound => sound !== this.mainGameMusic && sound !== this.combatMusic)
-            .forEach(sound => sound.stop());
-        this.scene.launch('RewardsMenu');
-        this.scene.pause();
+        if (!this.isBossLevel) {
+            this.sound.getAllPlaying()
+                .filter(sound => sound !== this.mainGameMusic && sound !== this.combatMusic)
+                .forEach(sound => sound.stop());
+            this.scene.launch('RewardsMenu');
+            this.scene.pause();
+        }
 
         // Si ya no queda ninguna sala con enemigos, se abre la grieta en la sala recién limpiada
         if (this.level.isCleared() && !this.portal) {
