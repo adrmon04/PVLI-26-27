@@ -17,10 +17,16 @@ export default class MainMenu extends Phaser.Scene {
         this.menuReady = false;
     }
 
+    init(data = {}) {
+        this.menuBackgroundMusic = data.music ?? null;
+    }
+
     create() {
+
         const { width, height } = this.scale;
         const layoutScale = Math.min(width / DESIGN_WIDTH, height / DESIGN_HEIGHT);
         this.menuReady = false;
+        this.preserveMenuMusicForCredits = false;
 
         this.createAnimations();
 
@@ -41,6 +47,19 @@ export default class MainMenu extends Phaser.Scene {
 
         this.createMenuButtons(layoutScale);
         this.playIntro();
+
+        if (!this.menuBackgroundMusic) {
+            this.menuBackgroundMusic = this.sound.add('mainMenuMusic', {
+                loop: true,
+                volume: 0.625
+            });
+            this.menuBackgroundMusic.play();
+        }
+        this.events.once('shutdown', () => {
+            if (!this.preserveMenuMusicForCredits) {
+                this.menuBackgroundMusic.destroy();
+            }
+        });
     }
 
     createAnimations() {
@@ -121,23 +140,32 @@ export default class MainMenu extends Phaser.Scene {
             .setDepth(10)
             .setVisible(false);
 
-        this.startButton.on('pointerover', () => this.startButton.setFrame(1));
+        this.startButton.on('pointerover', () => {
+            this.startButton.setFrame(1);
+            this.sound.play('uiTick');
+        });
         this.startButton.on('pointerout', () => this.startButton.setFrame(0));
         this.startButton.on('pointerdown', () => {
             this.startButton.disableInteractive();
+            this.sound.play('uiClick');
             this.startButton.play('startButtonAnimation');
             this.startButton.once('animationcomplete-startButtonAnimation', () => {
                 this.scene.start('MainGame', { levelNumber: 1 }); // Partida nueva: nivel 1
             });
         });
 
-        this.creditsButton.on('pointerover', () => this.creditsButton.setFrame(7));
+        this.creditsButton.on('pointerover', () => {
+            this.creditsButton.setFrame(7);
+            this.sound.play('uiTick');
+        });
         this.creditsButton.on('pointerout', () => this.creditsButton.setFrame(6));
         this.creditsButton.on('pointerdown', () => {
             this.creditsButton.disableInteractive();
+            this.sound.play('uiOpen');
             this.creditsButton.play('creditsButtonAnimation');
             this.creditsButton.once('animationcomplete-creditsButtonAnimation', () => {
-                this.scene.start('Credits');
+                this.preserveMenuMusicForCredits = true;
+                this.scene.start('Credits', { music: this.menuBackgroundMusic });
             });
         });
     }

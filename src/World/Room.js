@@ -484,6 +484,14 @@ export default class Room {
         if (this.state === 'waiting') {
             // El jugador entra: se cierran las puertas y se despierta la oleada 1
             if (this.isPlayerInside(player)) {
+                this.scene.startCombatMusic();
+
+                if (this.bridges.some(bridge => bridge.isOpen)) {
+                    this.scene.sound.play(
+                        `doorClose${Phaser.Math.Between(1, 2)}`,
+                        { volume: 0.4 }
+                    );
+                }
                 for (const bridge of this.bridges) {
                     bridge.close();
                 }
@@ -504,10 +512,17 @@ export default class Room {
         else if (this.state === 'wave2') {
             // Sin enemigos de la oleada 2: la sala queda limpia
             if (this.alive === 0) {
+                if (this.bridges.some(bridge => !bridge.isOpen)) {
+                    this.scene.sound.play(
+                        `doorOpen${Phaser.Math.Between(1, 2)}`,
+                        { volume: 0.4 }
+                    );
+                }
                 for (const bridge of this.bridges) {
                     bridge.open();
                 }
                 this.state = 'cleared';
+                this.scene.stopCombatMusic();
 
                 // Aviso para quien lo necesite (HUD, mejoras, fin del nivel...)
                 this.scene.events.emit('roomCleared', this);

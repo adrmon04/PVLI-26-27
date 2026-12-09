@@ -59,6 +59,10 @@ export default class Spambot extends Enemy {
 
                     // Se crea el proyectil dentro del grupo proyectiles
                     const proyectile = this.proyectiles.create(this.hurtbox.x, this.hurtbox.y);
+                    this.scene.sound.play(
+                        `spambotShot${Phaser.Math.Between(1, 4)}`,
+                        { volume: 0.35 }
+                    );
                     if (this.proyectileAspect == 1) this.proyectileAspect = 0;
                     else ++this.proyectileAspect;
 
@@ -115,6 +119,8 @@ export default class Spambot extends Enemy {
 
             const target = this.player.hurtbox;
             const from = this.hurtbox;
+            const distanceToPlayer = Phaser.Math.Distance.Between(from.x, from.y, target.x, target.y);
+            const isInRange = distanceToPlayer <= this.range;
 
             // Actualizamos la dirección en la que debe apuntar o moverse el Spambot
             if ((target.x - from.x) > 0) this.lastDirection = 'right';
@@ -122,7 +128,7 @@ export default class Spambot extends Enemy {
 
             // Si el jugador se encuentra fuera de su alcance, el Spambot se acerca a él
             // En el caso contrario, se queda quieto
-            if (Phaser.Math.Distance.Between(from.x, from.y, target.x, target.y) > this.range && !this.movementBlocked) {
+            if (!isInRange && !this.movementBlocked) {
 
                 // Perseguimos al jugador de centro a centro de las hurtboxes (la parte media del dibujo)
                 const dir = new Phaser.Math.Vector2(target.x - from.x, target.y - from.y);
@@ -142,12 +148,12 @@ export default class Spambot extends Enemy {
             }
             else {
 
-                // Si esta totalmente quieto, significa que el jugador está dentro de su rango
-                // Reproducimos la animación de ataque
-                this.play('spambot_attack_' + this.lastDirection, true);
-
-                if (!isHurt) this.play('spambot_attack_' + this.lastDirection, true);
-                
+                if (!isHurt) {
+                    const animation = isInRange
+                        ? 'spambot_attack_' + this.lastDirection
+                        : 'spambot_idle_' + this.lastDirection;
+                    this.play(animation, true);
+                }
             }
         }
 

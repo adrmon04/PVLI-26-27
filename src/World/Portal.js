@@ -87,6 +87,7 @@ export default class Portal extends Phaser.GameObjects.Sprite {
 
         if (distance <= this.interactionRadius && Phaser.Input.Keyboard.JustDown(this.keys.E)) {
             this.used = true;
+            this.scene.sound.play(`portalEnter${Phaser.Math.Between(1, 3)}`, { volume: 0.35 });
             this.onEnter();
         }
     }

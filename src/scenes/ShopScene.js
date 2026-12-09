@@ -61,11 +61,21 @@ export default class ShopScene extends Phaser.Scene {
             return;
         }
 
+        this.shopMusic = this.sound.add('mainGameMusic', {
+            loop: true,
+            volume: 0.4
+        });
+        this.shopMusic.play();
+        this.events.once('shutdown', () => {
+            this.shopMusic.destroy();
+        });
+
         this.player = this.mainGame.player;
         // Las ofertas se generan una sola vez por visita y se adaptan al inventario actual.
         this.offers = createShopOffers(this.player, this.mainGame.weapons);
         this.fountainUsed = false;
         this.avatarDirection = this.player.lastDirection || 'right';
+        this.avatarFootstepTimer = 0;
         this.solidAreas = [];
 
         this.palette = {
@@ -92,8 +102,13 @@ export default class ShopScene extends Phaser.Scene {
         const pauseOnTab = (event) => {
             if (event.code !== 'Tab' || this.scene.isPaused('ShopScene')) return;
             event.preventDefault();
-            this.sound.pauseAll();
-            this.scene.launch('PauseMenu', { previousScene: 'ShopScene' });
+            this.sound.getAllPlaying()
+                .filter(sound => sound !== this.shopMusic)
+                .forEach(sound => sound.stop());
+            this.scene.launch('PauseMenu', {
+                previousScene: 'ShopScene',
+                music: this.shopMusic
+            });
             // La tienda está registrada después del menú en Game.js, así que se eleva la pausa.
             this.scene.bringToTop('PauseMenu');
             this.scene.pause();
@@ -504,8 +519,16 @@ export default class ShopScene extends Phaser.Scene {
         const magnitude = Math.hypot(horizontal, vertical);
 
         if (magnitude === 0) {
+            this.avatarFootstepTimer = 0;
             this.playAvatarAnimation(`player_idle_${this.avatarDirection}`);
             return;
+        }
+
+        this.avatarFootstepTimer -= delta;
+        if (this.avatarFootstepTimer <= 0) {
+            const footstepKey = `footstep0${Phaser.Math.Between(0, 9)}`;
+            this.sound.play(footstepKey, { volume: 0.12 });
+            this.avatarFootstepTimer = 320;
         }
 
         // Divide por la magnitud para que el movimiento diagonal no sea más rápido.
@@ -661,10 +684,12 @@ export default class ShopScene extends Phaser.Scene {
             return;
         }
         if (target.type === 'entry') {
+            this.sound.play('uiError');
             this.showStatus('LA SALIDA ES LA GRIETA DE LA DERECHA');
             return;
         }
         if (target.type === 'exit') {
+            this.sound.play(`portalEnter${Phaser.Math.Between(1, 3)}`, { volume: 0.35 });
             // MainGame escucha este evento: cierra la tienda y carga el siguiente nivel
             this.mainGame.events.emit('shop-portal-interaction', {
                 portal: target.type,
@@ -678,6 +703,7 @@ export default class ShopScene extends Phaser.Scene {
         const price = this.getFinalPrice(offer);
         // Valida el oro antes de aplicar la compra; solo se cobra si la operación termina bien.
         if (this.player.gold < price) {
+            this.sound.play('uiError');
             this.showStatus('ORO INSUFICIENTE');
             return;
         }
@@ -690,6 +716,7 @@ export default class ShopScene extends Phaser.Scene {
         this.player.gold -= price;
         target.shopItem.purchased = true;
         target.shopItem.visual.destroy();
+        this.sound.play(`shopPurchase${Phaser.Math.Between(1, 2)}`, { volume: 0.45 });
         this.showStatus(`${offer.name.toUpperCase()} ADQUIRIDO`);
     }
 
@@ -737,11 +764,13 @@ export default class ShopScene extends Phaser.Scene {
     useFountain() {
         // La fuente no gasta su uso si ya se agotó antes o si no hay vida que recuperar.
         if (this.fountainUsed) {
+            this.sound.play('uiError');
             this.showStatus('FUENTE AGOTADA EN ESTA VISITA');
             return;
         }
 
         if (this.player.health >= this.player.maxHealth) {
+            this.sound.play('uiError');
             this.showStatus('YA TIENES LA VIDA COMPLETA');
             return;
         }
@@ -751,6 +780,7 @@ export default class ShopScene extends Phaser.Scene {
         this.player.health = this.player.maxHealth;
         this.fountainUsed = true;
         this.fountainVisual.stop().setFrame(6);
+        this.sound.play(`healing${Phaser.Math.Between(1, 3)}`, { volume: 0.45 });
         this.showStatus(`+${restored} VIDA`);
     }
 

@@ -12,6 +12,7 @@ const BODY_HEIGHT = 30;
 const FEET_Y = 182;
 const HURTBOX_WIDTH = 32;
 const HURTBOX_HEIGHT = 50;
+const LOW_HEALTH_RATIO = 0.3;
 
 const WEAPON_SLOT_COUNT = 2;
 
@@ -48,6 +49,8 @@ export default class Player extends Entity {
         this.lucky = false;
         this.upgradeList = [];
         this.lastDirection = "right";
+        this.footstepTimer = 0;
+        this.lowHealthWarningPlayed = false;
 
         // Creamos el objeto keys para saber cuando se han pulsado las teclas W, A, S y D
         this.keys = scene.input.keyboard.addKeys('W,A,S,D');
@@ -61,6 +64,27 @@ export default class Player extends Entity {
         scene.input.mouse.disableContextMenu();
         scene.input.on('pointerdown', this.onPointerDown, this);
         this.once('destroy', () => scene.input.off('pointerdown', this.onPointerDown, this));
+    }
+
+    takeDamage(amount) {
+
+        const survives = super.takeDamage(amount);
+
+        // Si el jugador sobrevive al daño recibido, reproduce un sonido de recibir daño
+        if (survives) {
+            this.scene.sound.play(`damageHit${Phaser.Math.Between(1, 3)}`, { volume: 0.4 });
+        }
+
+        return survives;
+    }
+
+    die() {
+
+        if (this.isDead) return;
+
+        // Reproducimos el sonido de muerte antes de marcarle como muerto
+        this.scene.sound.play(`humanDeath${Phaser.Math.Between(1, 3)}`, { volume: 0.5 });
+        super.die();
     }
 
     // Arma activa (la que se ve, se coloca en la mano y ataca)
@@ -78,6 +102,7 @@ export default class Player extends Entity {
         const other = 1 - this.activeSlot;
         if (!this.weapons[other]) return;
 
+        this.scene.sound.play(`weaponSwitch${Phaser.Math.Between(1, 7)}`, { volume: 0.35 });
         this.holsterWeapon();
         this.activeSlot = other;
         this.weapon.setVisible(true);
@@ -156,6 +181,15 @@ export default class Player extends Entity {
 
         super.preUpdate(t, dt);
 
+        const isLowHealth = this.health <= this.maxHealth * LOW_HEALTH_RATIO;
+        if (isLowHealth && !this.lowHealthWarningPlayed) {
+            this.scene.sound.play('lowHealthWarning', { volume: 0.35 });
+            this.lowHealthWarningPlayed = true;
+        }
+        else if (!isLowHealth) {
+            this.lowHealthWarningPlayed = false;
+        }
+
         // En función de las teclas pulsadas, actualizamos la posición del jugador
         const x = Number(this.keys.D.isDown) - Number(this.keys.A.isDown);
         const y = Number(this.keys.S.isDown) - Number(this.keys.W.isDown);
@@ -168,8 +202,21 @@ export default class Player extends Entity {
             this.body.setVelocity(0, 0);
         }
 
+        const isMoving = this.body.velocity.x !== 0 || this.body.velocity.y !== 0;
+        if (isMoving) {
+            this.footstepTimer -= dt;
+            if (this.footstepTimer <= 0) {
+                const footstepKey = `footstep0${Phaser.Math.Between(0, 9)}`;
+                this.scene.sound.play(footstepKey, { volume: 0.12 });
+                this.footstepTimer = 320;
+            }
+        }
+        else {
+            this.footstepTimer = 0;
+        }
+
         // Si el jugador está en movimiento, reproducimos la animación de movimiento
-        if (Math.abs(this.body.velocity.x) > 0 || Math.abs(this.body.velocity.y) > 0) {
+        if (isMoving) {
             if (this.body.velocity.x > 0) this.lastDirection = "right";
             else if (this.body.velocity.x < 0) this.lastDirection = "left";
 

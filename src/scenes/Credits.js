@@ -5,8 +5,19 @@ export default class Credits extends Phaser.Scene {
 		super({ key: 'Credits' });
 	}
 
+	init(data = {}) {
+		this.creditsMusic = data.music ?? null;
+	}
+
     // Construye los elementos de la escena.
 	create() {
+		if (!this.creditsMusic) {
+			this.creditsMusic = this.sound.add('mainMenuMusic', {
+				loop: true,
+				volume: 0.625
+			});
+			this.creditsMusic.play();
+		}
 		this.add.text(400, 100, 'CREDITOS', { fontSize: '36px', fontFamily: 'Fuente', fill: '#fff' }).setOrigin(0.5);
 		this.add.text(400, 150, 'JUEGO DESARROLLADO POR: ADRIAN, NICOLAS, ARTURO y PABLO', { fontSize: '24px', fontFamily: 'Fuente', fill: '#fff' }).setOrigin(0.5);
 		this.add.text(400, 200, 'PVLI 26/27', { fontSize: '24px', fontFamily: 'Fuente', fill: '#fff' }).setOrigin(0.5);
@@ -29,16 +40,18 @@ export default class Credits extends Phaser.Scene {
 		// Si se pasa el ratón por encima o si se pulsa
 		menuButton.on("pointerover", () => {
 			menuButton.setFrame(1);
+			this.sound.play('uiTick');
 		});
 		menuButton.on("pointerout", () => {
 			menuButton.setFrame(0);
 		});
 		menuButton.on("pointerdown", () => {
 			menuButton.disableInteractive(); // Para evitar doble clic
+			this.sound.play('uiBack');
 			menuButton.play("startButtonAnimation");
 			// Para que hasta que no termine la animación no se cambie de escena
 			menuButton.once("animationcomplete-startButtonAnimation", () => {
-				this.scene.start("MainMenu");
+				this.scene.start("MainMenu", { music: this.creditsMusic });
 			});
 		});
 	}

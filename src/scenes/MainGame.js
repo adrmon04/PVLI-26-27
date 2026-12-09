@@ -63,6 +63,7 @@ export default class MainGame extends Phaser.Scene {
         // Después del último nivel normal viene la sala del jefe
         this.isBossLevel = this.levelNumber > LEVEL_COUNT;
         this.portal = null;
+        this.preserveCombatMusicForDefeat = false;
     }
 
     // Create - método de las escenas que se llama una vez la escena está instanciada
@@ -79,22 +80,50 @@ export default class MainGame extends Phaser.Scene {
         }
         console.log('Nivel', this.levelNumber, '- semilla:', seed);
         this.level = new Level(this, seed, this.isBossLevel);
+        this.mainGameMusic = this.sound.add('mainGameMusic', {
+            loop: true,
+            volume: 0.55
+        });
+        this.combatMusic = this.sound.add('combatMusic', {
+            loop: true,
+            volume: 0.55
+        });
+        this.mainGameMusic.play();
 
         // Eventos de la escena. Los eventos NO se borran al reiniciar la escena (cambio de nivel),
         // así que se quitan en 'shutdown' para que no se dupliquen
         this.events.on('roomCleared', this.onRoomCleared, this);
         this.events.on('shop-portal-interaction', this.onShopPortal, this);
+        this.events.on('resume', this.resumeCombatMusic, this);
         this.events.once('shutdown', () => {
+            const preservedMusic = this.preserveCombatMusicForDefeat
+                ? this.combatMusic
+                : null;
+            this.sound.getAll().forEach(sound => {
+                if (sound !== preservedMusic) {
+                    sound.stop();
+                }
+            });
+            this.mainGameMusic.destroy();
+            if (!preservedMusic) {
+                this.combatMusic.destroy();
+            }
             this.events.off('roomCleared', this.onRoomCleared, this);
             this.events.off('shop-portal-interaction', this.onShopPortal, this);
+            this.events.off('resume', this.resumeCombatMusic, this);
         });
 
         const pauseOnTab = (event) => {
             if (event.code !== 'Tab' || this.scene.isPaused('MainGame')) return;
 
             event.preventDefault();
-            this.sound.pauseAll();
-            this.scene.launch('PauseMenu');
+            const pauseMusic = this.combatMusic.isPlaying
+                ? this.combatMusic
+                : this.mainGameMusic;
+            this.sound.getAllPlaying()
+                .filter(sound => sound !== pauseMusic)
+                .forEach(sound => sound.stop());
+            this.scene.launch('PauseMenu', { music: pauseMusic });
             this.scene.pause();
         };
         window.addEventListener('keydown', pauseOnTab, true);
@@ -153,7 +182,6 @@ export default class MainGame extends Phaser.Scene {
                 }
                 else {
                     this.weapons.push(new MechanicalKeyboard(this, spawn.x, spawn.y));
-                    this.weapons.push(new MechanicalKeyboard(this, spawn.x + 20, spawn.y));
                 }
             }
 
@@ -705,6 +733,7 @@ export default class MainGame extends Phaser.Scene {
 
                 event.preventDefault();
                 // Mantiene MainGame activa pero pausada para que la tienda use su jugador e inventario.
+                this.sound.stopAll();
                 this.scene.launch('ShopScene', { previousScene: 'MainGame' });
                 this.scene.pause();
             };
@@ -721,7 +750,8 @@ export default class MainGame extends Phaser.Scene {
         // Si el jugador ha muerto ya está destruido (sin body): se cambia de escena
         // y no se actualiza nada más, porque las salas usarían su body
         if (this.player && this.player.isDead) {
-            this.scene.start('DefeatMenu');
+            this.preserveCombatMusicForDefeat = true;
+            this.scene.start('DefeatMenu', { combatMusic: this.combatMusic });
             return;
         }
 
@@ -795,6 +825,7 @@ export default class MainGame extends Phaser.Scene {
         if (!proyectile.active || proyectile.hitEnemies.has(enemyBox.owner)) return;
 
         proyectile.hitEnemies.add(enemyBox.owner);
+        this.sound.play(`projectileImpact${Phaser.Math.Between(1, 8)}`, { volume: 0.4 });
         enemyBox.owner.takeDamage(proyectile.getData('damage'));
 
         if (proyectile.enemiesPenetrated <= 0) proyectile.destroy();
@@ -847,6 +878,9 @@ export default class MainGame extends Phaser.Scene {
         if (enemy.proyectiles) {
             const projectileOverlap = this.physics.add.overlap(this.player.hurtbox, enemy.proyectiles, (playerBox, proyectile) => {
                 if (enemy.active && enemy.canAttack()) {
+                    if (enemy instanceof Spambot) {
+                        this.sound.play(`usbFireZap${Phaser.Math.Between(1, 2)}`, { volume: 0.3 });
+                    }
                     playerBox.owner.takeDamage(enemy.damage);
                 }
                 proyectile.destroy();
@@ -861,7 +895,8 @@ export default class MainGame extends Phaser.Scene {
                 this.physics.add.overlap(enemy.hurtbox, weapon, (enemyBox, hitWeapon) => {
                     if (!hitWeapon.enemiesAffectedByHit.has(enemyBox.owner)) {
                         hitWeapon.enemiesAffectedByHit.add(enemyBox.owner);
-                        enemyBox.owner.takeDamage(hitWeapon.damage);
+                        enemyBox.owner.takeDamage(hitWeapon.getDamage());
+                    hitWeapon.playImpactSound();
                     }
                 });
             }
@@ -882,6 +917,7 @@ export default class MainGame extends Phaser.Scene {
             ? COINS_PER_ENEMY * 2
             : COINS_PER_ENEMY;
         this.player.gold += coinsEarned;
+        this.sound.play(`goldPickup${Phaser.Math.Between(1, 3)}`, { volume: 0.4 });
         this.hud.showGoldReward(coinsEarned);
     }
 
@@ -955,6 +991,7 @@ export default class MainGame extends Phaser.Scene {
                     if (!hitWeapon.enemiesAffectedByHit.has(enemyBox.owner)) {
                         hitWeapon.enemiesAffectedByHit.add(enemyBox.owner);
                         enemyBox.owner.takeDamage(hitWeapon.damage);
+                        hitWeapon.playImpactSound();
                     }
                 });
             }
@@ -980,13 +1017,38 @@ export default class MainGame extends Phaser.Scene {
 
     // Se llama cada vez que se limpia una sala (evento 'roomCleared' que lanza Room)
     onRoomCleared(room) {
-        // Menú de recompensa, como hasta ahora
+        this.sound.getAllPlaying()
+            .filter(sound => sound !== this.mainGameMusic && sound !== this.combatMusic)
+            .forEach(sound => sound.stop());
         this.scene.launch('RewardsMenu');
         this.scene.pause();
 
         // Si ya no queda ninguna sala con enemigos, se abre la grieta en la sala recién limpiada
         if (this.level.isCleared() && !this.portal) {
             this.spawnPortal(room);
+        }
+    }
+
+    startCombatMusic() {
+        this.mainGameMusic.stop();
+        if (!this.combatMusic.isPlaying) {
+            this.combatMusic.play();
+        }
+    }
+
+    stopCombatMusic() {
+        this.combatMusic.stop();
+        this.mainGameMusic.play();
+    }
+
+    resumeCombatMusic() {
+        const combatIsActive = this.level.rooms.some(
+            room => room.state === 'wave1' || room.state === 'wave2'
+        );
+        if (combatIsActive) {
+            this.startCombatMusic();
+        } else if (!this.mainGameMusic.isPlaying) {
+            this.mainGameMusic.play();
         }
     }
 
@@ -1032,6 +1094,7 @@ export default class MainGame extends Phaser.Scene {
     // Portal de un nivel normal: se abre la tienda encima del nivel, que queda en pausa.
     // La tienda usa el mismo jugador (vida, oro, armas)
     goToShop() {
+        this.sound.stopAll();
         this.scene.launch('ShopScene', { previousScene: 'MainGame' });
         this.scene.pause();
     }

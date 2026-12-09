@@ -201,6 +201,9 @@ export default class Puzzle extends Phaser.GameObjects.Sprite {
         this.offAnimationStarted = false;
 
         this.once('animationcomplete-puzzle_entity_off', () => {
+            if (this.room.bridges.some(bridge => !bridge.isOpen)) {
+                this.scene.sound.play(`doorOpen${Phaser.Math.Between(1, 2)}`, { volume: 0.4 });
+            }
             for (const bridge of this.room.bridges) {
                 bridge.open();
             }
@@ -253,6 +256,7 @@ export default class Puzzle extends Phaser.GameObjects.Sprite {
         const sceneManager = this.scene.scene;
 
         // Mostramos el puzzle
+        this.scene.sound.stopAll();
         sceneManager.launch('PuzzleMenu', {
             puzzle: Phaser.Utils.Array.GetRandom(PUZZLES),
             puzzleState: this.puzzleState 

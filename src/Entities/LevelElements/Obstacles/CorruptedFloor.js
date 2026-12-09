@@ -20,10 +20,20 @@ export default class CorruptedFloor extends Trap {
     }
 
     onOverlap(e) {
+        if (e !== this.scene.player) return;
+
         if (!this.touched) {
             super.onOverlap();
-            this.scene.time.delayedCall(1000, () => { e.takeDamage(this.damagePerSecond); this.touched = false; });
+            this.lastOverlapTime = this.scene.time.now;
+            this.scene.time.delayedCall(1000, () => {
+                if (this.scene.time.now - this.lastOverlapTime <= 100) {
+                    e.takeDamage(this.damagePerSecond);
+                    this.scene.sound.play(`projectileImpact${Phaser.Math.Between(1, 8)}`, { volume: 0.25 });
+                }
+                this.touched = false;
+            });
         }
+        this.lastOverlapTime = this.scene.time.now;
     }
 
     preupdate(t, dt) {

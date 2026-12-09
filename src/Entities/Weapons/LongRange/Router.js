@@ -20,6 +20,9 @@ export default class Router extends LongRangeWeapon {
 
     // Dispara el proyectil hacia el objetivo.
     Fire (targetX, targetY, remainingBullets = this.burstSize) {
+
+        // Reproduce un sonido grave una vez por ráfaga
+        this.scene.sound.play(`routerLaser${Phaser.Math.Between(0, 4)}`, { volume: 0.45 });
         for (let i = 0; i < 5; i++)
             super.Fire(targetX, (targetY - BULLET_GAP * 2) + BULLET_GAP * i, remainingBullets = this.burstSize);
     }

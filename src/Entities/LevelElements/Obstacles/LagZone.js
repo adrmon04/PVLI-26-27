@@ -21,8 +21,11 @@ export default class LagZone extends Trap {
     }
 
     onOverlap(e) {
+        if (e !== this.scene.player) return;
+
         if (!this.touched) {
             super.onOverlap();
+            this.scene.sound.play(`spambotShot${Phaser.Math.Between(3, 4)}`, { volume: 0.2 });
             e.speedModifier = this.slowPercentage / 100;
             this.scene.time.delayedCall(SLOW_DURATION * 1000, () => {
                 e.speedModifier = 1;

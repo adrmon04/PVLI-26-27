@@ -6,12 +6,16 @@ export default class DefeatMenu extends Phaser.Scene {
     }
 
     // Inicializa los datos de la escena.
-    init(){
-
-	}
+    init(data) {
+        this.combatMusic = data.combatMusic;
+    }
 
     // Construye los elementos de la escena.
     create() {
+        this.events.once('shutdown', () => {
+            this.combatMusic.destroy();
+        });
+
         this.add.text(435, 150, 'GAME OVER', { fontSize: '50px',fontFamily: 'Fuente', fill: '#fff' }).setOrigin(0.5);
 
         const newGameButton = this.add.sprite(this.scale.width * 1 / 3, this.scale.height * 1 / 2,
@@ -40,6 +44,7 @@ export default class DefeatMenu extends Phaser.Scene {
 		// Si se pasa el ratón por encima o si se pulsa
 		newGameButton.on("pointerover", () => {
 			newGameButton.setFrame(7);
+			this.sound.play('uiTick');
 		});
 
 		newGameButton.on("pointerout", () => {
@@ -48,6 +53,7 @@ export default class DefeatMenu extends Phaser.Scene {
 
 		newGameButton.on("pointerdown", () => {
 			newGameButton.disableInteractive(); // Para evitar doble clic
+			this.sound.play('uiConfirm');
 			newGameButton.play("newGameButtonAnimation");
 			// Para que hasta que no termine la animación no se cambie de escena
 			newGameButton.once("animationcomplete-newGameButtonAnimation", () => {
@@ -57,6 +63,7 @@ export default class DefeatMenu extends Phaser.Scene {
 
 		mainMenuButton.on("pointerover", () => {
 			mainMenuButton.setFrame(1);
+			this.sound.play('uiTick');
 		});
 
 		mainMenuButton.on("pointerout", () => {
@@ -65,6 +72,7 @@ export default class DefeatMenu extends Phaser.Scene {
 
 		mainMenuButton.on("pointerdown", () => {
 			mainMenuButton.disableInteractive();
+			this.sound.play('uiBack');
 			mainMenuButton.play("mainMenuButtonAnimation");
 			mainMenuButton.once("animationcomplete-mainMenuButtonAnimation", () => {
 				this.scene.start("MainMenu");

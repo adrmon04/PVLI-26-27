@@ -1,7 +1,7 @@
 const HEALTH_GAIN = 20;
-const DAMAGE_GAIN = 5;
-const ATTACK_SPEED_GAIN = 1.1;
-const SHOP_DISCOUNT_GAIN = 0.1;
+const DAMAGE_GAIN = 2;
+const ATTACK_SPEED_GAIN = 1.04;
+const SHOP_DISCOUNT_GAIN = 0.05;
 const UPGRADE_SCALE = 0.5;
 const PICKUP_RADIUS = 30;
 
@@ -38,6 +38,7 @@ export default class Upgrade extends Phaser.GameObjects.Sprite {
         const bounds = this.getBounds();
         if (Phaser.Input.Keyboard.JustDown(this.keys.E)) {
             this.applyUpgrade();
+            this.scene.sound.play(`itemPickup${Phaser.Math.Between(1, 3)}`, { volume: 0.4 });
             Upgrade.playCollectedEffect(this.scene, player.x, player.y - 30, this.imgKey, this.depth + 1);
 
             this.destroy();
@@ -80,7 +81,7 @@ export default class Upgrade extends Phaser.GameObjects.Sprite {
                 player.upgradeList.push(upgradeId);
                 break;
             case 'CrackedLicense':
-                player.shopDiscount += SHOP_DISCOUNT_GAIN;
+                player.shopDiscount = Math.min(0.5, player.shopDiscount + SHOP_DISCOUNT_GAIN);
                 player.upgradeList.push(upgradeId);
                 break;
             case 'Luck':

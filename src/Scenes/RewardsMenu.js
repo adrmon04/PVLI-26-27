@@ -13,7 +13,6 @@ export default class RewardsMenu extends Phaser.Scene {
     }
 
     create () {
-
         // Creamos el array candidates que copia al array de mejoras
         // Lo hacemos para evitar sobreescribir dicho array cada vez que se
         // crea la escena
@@ -38,9 +37,13 @@ export default class RewardsMenu extends Phaser.Scene {
             // Permitimos que la carta interactue con el ratón
             card_image.setInteractive();
             this.card_images.push(card_image);
-            card_image.on('pointerover', () => card_image.setFrame(1));
+            card_image.on('pointerover', () => {
+                card_image.setFrame(1);
+                this.sound.play('uiTick');
+            });
             card_image.on('pointerout', () => card_image.setFrame(0));
             card_image.on('pointerdown', () => {
+                this.sound.play('uiSelect');
 
                 // Desactivamos la interacción con las cartas
                 this.card_images.forEach(card_image => {

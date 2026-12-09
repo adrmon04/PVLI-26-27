@@ -131,6 +131,7 @@ export default class Weapon extends Phaser.GameObjects.Sprite {
 
                 // El jugador la equipa (en una ranura libre o sustituyendo al arma activa)
                 if (!player.equipWeapon(this)) return;
+                this.scene.sound.play(`itemPickup${Phaser.Math.Between(1, 3)}`, { volume: 0.4 });
 
                 // Actualizamos el estado del arma
                 this.taken = true;
@@ -232,7 +233,7 @@ export default class Weapon extends Phaser.GameObjects.Sprite {
     }
 
     getDamage() {
-        return this.damage;
+        return this.damage + (this.scene.player?.damage ?? 0);
     }
 
     getAttackSpeed() {

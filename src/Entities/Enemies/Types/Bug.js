@@ -19,6 +19,18 @@ export default class Bug extends Enemy {
         super(MAX_HEALTH, DAMAGE, scene, x, y, SPEED, ATTACK_SPEED, SPRITESHEET_KEY, FRAME, player);
 
         this.range = RANGE;
+
+        // Reproducimos un blip al moverse y cuando muere
+        const playBlip = (volume) => {
+            this.scene.sound.play(`bugBlip${Phaser.Math.Between(1, 3)}`, { volume });
+        };
+        this.on('animationstart', (anim) => {
+            if (anim.key === 'bug_walk') playBlip(0.2);
+            else if (anim.key === 'bug_death') playBlip(0.4);
+        });
+        this.on('animationrepeat', (anim) => {
+            if (anim.key === 'bug_walk') playBlip(0.2);
+        });
     }
 
     // Actualiza la entidad en cada frame.

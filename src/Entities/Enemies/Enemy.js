@@ -113,6 +113,14 @@ export default class Enemy extends Entity {
         // Avisa al juego antes de que la entidad base marque la muerte y reproduzca su animación.
         // La guardia evita emitir el evento más de una vez si die() se invoca repetidamente.
         if (this.isDead) return;
+
+        // El profesor conserva su sonido propio y el resto usa la explosión común
+        if (!this.imgKey.startsWith('corruptedTeacher_')) {
+            this.scene.sound.play(
+                `trojanExplosion${Phaser.Math.Between(0, 2)}`,
+                { volume: 0.4 }
+            );
+        }
         this.emit('death');
         super.die();
     }

@@ -36,6 +36,13 @@ export default class Popup extends Enemy {
         this.explode = false;
         this.explosion = false;
 
+        // Reproducimos el sonido de ventana al aparecer
+        this.on('animationstart', (anim) => {
+            if (anim.key === 'pop-up_appear') {
+                this.scene.sound.play('uiOpen', { volume: 0.35 });
+            }
+        });
+
         // Añadimos estos listeners de las animaciones para gestionarlas y evitar que se interrumpan unas
         // A otras
         this.on('animationcomplete', (anim) => {

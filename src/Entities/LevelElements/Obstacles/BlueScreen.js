@@ -21,12 +21,13 @@ export default class BlueScreen extends Trap {
     }
 
     onOverlap(e) {
-        if (!this.isOn) {
+        if (!this.isOn || e !== this.scene.player) {
             return;
         }
 
         if (!this.touched) {
             super.onOverlap();
+            this.scene.sound.play('uiError', { volume: 0.4 });
             e.blockMovement();
             this.scene.time.delayedCall(this.immobilizationDuration * 1000, () => {
                 e.unblockMovement();

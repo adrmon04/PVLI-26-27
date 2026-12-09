@@ -24,6 +24,16 @@ export default class Trojan extends Enemy {
         this.range = RANGE;
         this.detectionRange = DETECTION_RANGE;
 
+        // Reproducimos una explosión cuando el Troyano inicia su ataque
+        this.on('animationstart', (anim) => {
+            if (anim.key === 'trojan_attack') {
+                this.scene.sound.play(
+                    `trojanExplosion${Phaser.Math.Between(0, 2)}`,
+                    { volume: 0.45 }
+                );
+            }
+        });
+
         this.on('animationcomplete', (anim) => {
             if (anim.key === 'trojan_appear') {
                 this.appearing = false;

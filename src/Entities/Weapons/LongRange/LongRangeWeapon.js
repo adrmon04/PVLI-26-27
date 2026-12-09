@@ -80,6 +80,11 @@ export default class LongRangeWeapon extends Weapon {
     Fire(targetX, targetY, remainingBullets = this.burstSize) {
         const fireInterval = 500 / this.attackSpeed; // Intervalo entre disparos en milisegundos
 
+        if (this.imgKey === 'CommandUSB') {
+            // El USB emite una descarga al lanzar cada proyectil
+            this.scene.sound.play(`usbFireZap${Phaser.Math.Between(1, 2)}`, { volume: 0.4 });
+        }
+
         // Si se dispara el arma, reproducimos la animacion de disparo
         this.play(this.imgKey + "_fire", true);
 
@@ -91,7 +96,11 @@ export default class LongRangeWeapon extends Weapon {
 
         // Guardamos la posición inicial en la que se crea el proyectil con él
         proyectile.setDataEnabled();
-        proyectile.setData({ initialX: muzzle.x, initialY: muzzle.y, damage: this.damage});
+        proyectile.setData({
+            initialX: muzzle.x,
+            initialY: muzzle.y,
+            damage: this.getDamage()
+        });
 
         // Configuramos su rotación y su velocidad
         const dirX = targetX - muzzle.x;

@@ -48,10 +48,14 @@ export default class PauseMenu extends Phaser.Scene {
     init(data = {}) {
         // Guarda qué escena estaba pausada para que CONTINUAR vuelva a la partida o a la tienda.
         this.previousScene = data.previousScene ?? 'MainGame';
+        this.pauseMusic = data.music;
+        this.pauseMusicVolume = this.pauseMusic.volume;
     }
 
     // Construye los elementos de la escena.
     create() {
+        this.sound.play('uiOpen');
+        this.pauseMusic.volume = 0.1;
         this.closing = false;
         this.selected = 0;
         this.pressed = null;
@@ -206,6 +210,7 @@ export default class PauseMenu extends Phaser.Scene {
 
     // Gestiona select.
     select(index) {
+        if (this.selected !== index) this.sound.play('uiTick');
         this.selected = index;
         this.refreshButtons();
     }
@@ -245,12 +250,19 @@ export default class PauseMenu extends Phaser.Scene {
         if (this.closing) return;
 
         this.closing = true;
+        if (index === 0) {
+            this.sound.play('uiBack');
+        } else if (index === 1) {
+            this.sound.play('uiConfirm');
+        } else {
+            this.sound.play('uiClose');
+        }
         this.buttons[index].action();
     }
 
     // Gestiona resumeGame.
     resumeGame() {
-        this.sound.resumeAll();
+        this.pauseMusic.volume = this.pauseMusicVolume;
         // Reactiva la escena que abrió la pausa y luego elimina el menú superpuesto.
         this.scene.resume(this.previousScene);
         this.scene.stop();

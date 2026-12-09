@@ -16,4 +16,10 @@ export default class PortablePrinter extends LongRangeWeapon {
     constructor(scene, x, y) {
         super(scene, x, y, 'PortablePrinter', ATTACK_SPEED, DAMAGE, RANGE, PROJECTILE_SPEED, PENETRATION, BURST_SIZE);
     }
+
+    // Reproduce un sonido corto en cada hoja disparada
+    Fire(targetX, targetY, remainingBullets = this.burstSize) {
+        this.scene.sound.play(`printerLaser${Phaser.Math.Between(0, 4)}`, { volume: 0.35 });
+        super.Fire(targetX, targetY, remainingBullets);
+    }
 }

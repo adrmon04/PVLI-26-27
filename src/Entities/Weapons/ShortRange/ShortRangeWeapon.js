@@ -2,6 +2,11 @@ import Weapon from "../Weapon.js";
 
 // Frame de la animación de ataque en el que se activa la hitbox
 const HITBOX_ACTIVE_FRAME = 3; 
+const IMPACT_SOUND_BY_WEAPON = {
+    MechanicalKeyboard: { key: 'weaponImpactWood', volume: 0.45 },
+    CPU: { key: 'weaponImpactMetal', volume: 0.6 },
+    HDMICable: { key: 'weaponImpactGeneric', volume: 0.45 }
+};
 
 /**
  * Clase que extiende la clase arma adaptada para armas de corto alcance
@@ -98,10 +103,32 @@ export default class ShortRangeWeapon extends Weapon {
         return !this.isAttacking() && super.canFire(t, player);
     }
 
+    // Reproduce el sonido propio del arma al empezar el ataque
+    playAttackSound() {
+        if (this.imgKey === 'MechanicalKeyboard') {
+            this.scene.sound.play('weaponKeyClick', { volume: 0.3 });
+        }
+        else if (this.imgKey === 'HDMICable') {
+            this.scene.sound.play(
+                `weaponCableSlice${Phaser.Math.Between(1, 2)}`,
+                { volume: 0.4 }
+            );
+        }
+    }
+
+    // Reproduce el impacto solo cuando la hitbox confirma que acertó
+    playImpactSound() {
+        this.scene.sound.play(
+            `${IMPACT_SOUND_BY_WEAPON[this.imgKey].key}${Phaser.Math.Between(0, 4)}`,
+            { volume: IMPACT_SOUND_BY_WEAPON[this.imgKey].volume }
+        );
+    }
+
     // Método de disparo de las armas de corto alcance *a definir*
     Fire() {
 
         // Cada golpe reproduce la animación de ataque una vez
+        this.playAttackSound();
         this.play(this.imgKey + "_fire");
     }
 }

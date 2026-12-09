@@ -28,6 +28,19 @@ export default class CorruptedTeacher extends Enemy {
 
         // Dirección del movimiento
         this.lastDirection = 'right';
+
+        // Reproducimos un impacto al atacar y un ruido de apagado al morir
+        this.on('animationstart', (anim) => {
+            if (anim.key.startsWith('corruptedTeacher_attack_')) {
+                this.scene.sound.play(
+                    `corruptedTeacherImpact${Phaser.Math.Between(0, 4)}`,
+                    { volume: 0.4 }
+                );
+            }
+            else if (anim.key.startsWith('corruptedTeacher_death_')) {
+                this.scene.sound.play('corruptedTeacherShutdown', { volume: 0.4 });
+            }
+        });
     }
 
     // Actualiza la entidad en cada frame.
