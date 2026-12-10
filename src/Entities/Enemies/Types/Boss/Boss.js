@@ -1,7 +1,7 @@
 import Enemy from '../../Enemy.js';
 
-const MAX_HEALTH = 2400,
-    DAMAGE = 10,              // Daño al tocarlo
+const MAX_HEALTH = 3500,
+    DAMAGE = 15,              // Daño al tocarlo
     SPEED = 55,
     ATTACK_SPEED = 1,
     SPRITESHEET_KEY = 'boss_right',
@@ -10,19 +10,20 @@ const MAX_HEALTH = 2400,
 // Tiempo entre un ataque y el siguiente (ms)
 const ATTACK_COOLDOWN = 2200;
 
-// Probabilidad (en %) de cada ataque: las manos son el ataque principal,
-// después la embestida y lo que queda para las ondas del latido
-const ARMS_CHANCE = 55;
-const CHARGE_CHANCE = 30;
-// Si el jugador está más cerca que esto, no embiste (no le daría tiempo a correr) y usa las manos
-const CHARGE_MIN_DISTANCE = 150;
+// Probabilidad (en %) de cada ataque: la embestida y las manos son los ataques principales
+// y lo que queda es para las ondas del latido.
+// Ningún ataque depende de la distancia al jugador
+const CHARGE_CHANCE = 40;
+const ARMS_CHANCE = 40;
+// Si el jugador está muy cerca, la embestida sigue de largo hasta recorrer al menos esta distancia
+const CHARGE_MIN_RUN = 200;
 // A esta distancia (pantalla) deja de acercarse y espera en reposo
 const STOP_RANGE = 100;
 
 // Daño de cada ataque
-const SLAM_DAMAGE = 20;
-const CHARGE_DAMAGE = 25;
-const RING_DAMAGE = 15;
+const SLAM_DAMAGE = 25;
+const CHARGE_DAMAGE = 30;
+const RING_DAMAGE = 20;
 
 // Embestida: velocidad y distancia entre las baldosas del rastro (en píxeles del dibujo)
 const CHARGE_SPEED = 420;
@@ -67,9 +68,10 @@ const FX_ANIMS = {
 /**
  * Jefe final «The Daemon Process»: esqueleto de carnero con fuego verde.
  * Persigue al jugador y cada cierto tiempo elige un ataque al azar:
- * - Golpe (attack, 55%): se encabrita, golpea el suelo y salen brazos bajo el jugador.
- * - Embestida (charge, 30%): corre en línea recta hasta donde estaba el jugador y frena ahí.
- * - Latido (heartbeat, 15%): dos anillos de fuego que se expanden desde el corazón.
+ * - Embestida (charge, 40%): corre en línea recta hacia donde estaba el jugador y frena ahí
+ *   (si estaba muy cerca, sigue de largo un poco más).
+ * - Golpe (attack, 40%): se encabrita, golpea el suelo y salen brazos bajo el jugador.
+ * - Latido (heartbeat, 20%): dos anillos de fuego que se expanden desde el corazón.
  * La hoja solo mira a la derecha: para mirar a la izquierda se voltea (es un espejo exacto).
  * @extends Enemy
  */
@@ -193,17 +195,11 @@ export default class Boss extends Enemy {
             // Tiramos un número del 0 al 99 y elegimos el ataque según su probabilidad
             const roll = Phaser.Math.Between(0, 99);
 
-            if (roll < ARMS_CHANCE) {
-                this.startSlam();
+            if (roll < CHARGE_CHANCE) {
+                this.startCharge();
             }
-            else if (roll < ARMS_CHANCE + CHARGE_CHANCE) {
-                // Muy cerca no tiene sentido embestir: usa las manos
-                if (distance < CHARGE_MIN_DISTANCE) {
-                    this.startSlam();
-                }
-                else {
-                    this.startCharge();
-                }
+            else if (roll < CHARGE_CHANCE + ARMS_CHANCE) {
+                this.startSlam();
             }
             else {
                 this.startHeartbeat();
@@ -342,11 +338,22 @@ export default class Boss extends Enemy {
     // Sale corriendo en línea recta hacia donde estaba el jugador (no le persigue)
     beginRun() {
         const feet = this.playerFeet();
-        this.chargeTarget = { x: feet.x, y: feet.y };
         this.faceTo(feet.x);
 
-        const distance = Phaser.Math.Distance.Between(this.x, this.y, feet.x, feet.y);
-        const dir = new Phaser.Math.Vector2(feet.x - this.x, feet.y - this.y).normalize();
+        let distance = Phaser.Math.Distance.Between(this.x, this.y, feet.x, feet.y);
+        const dir = new Phaser.Math.Vector2(feet.x - this.x, feet.y - this.y);
+        if (dir.length() === 0) {
+            // Si el jugador está justo encima, embiste hacia donde mira
+            dir.set(this.flipX ? -1 : 1, 0);
+        }
+        dir.normalize();
+
+        // Si el jugador está muy cerca, la embestida sigue de largo hasta recorrer CHARGE_MIN_RUN
+        if (distance < CHARGE_MIN_RUN) {
+            distance = CHARGE_MIN_RUN;
+        }
+        this.chargeTarget = { x: this.x + dir.x * distance, y: this.y + dir.y * distance };
+
         this.body.setVelocity(dir.x * CHARGE_SPEED, dir.y * CHARGE_SPEED);
 
         // Si choca con un muro antes de llegar, se para cuando se acabe este tiempo

@@ -247,12 +247,12 @@ El Profesor corrupto es solo un enemigo élite de las salas de combate; el jefe 
 
 | Nombre | Descripción/Comportamiento | Métricas |
 |---|---|---|
-| The Daemon Process (jefe final) | Esqueleto de cuatro patas envuelto en fuego verde corrupto, con cráneo de carnero y un corazón que late dentro de la caja torácica. Persigue al jugador y alterna tres ataques: golpe con brazos que emergen bajo el jugador, embestida en línea recta hacia su posición y ondas de fuego que se expanden desde el corazón. | 2400 HP; contacto (10), golpe (20), embestida (25), onda (15) |
+| The Daemon Process (jefe final) | Esqueleto de cuatro patas envuelto en fuego verde corrupto, con cráneo de carnero y un corazón que late dentro de la caja torácica. Persigue al jugador y alterna tres ataques: golpe con brazos que emergen bajo el jugador, embestida en línea recta hacia su posición y ondas de fuego que se expanden desde el corazón. | 3500 HP; contacto (15), golpe (25), embestida (30), onda (20) |
 
 <img src="imagenes%20GDD/personaje%20y%20enemigos/sprite_boss.png" height="260" alt="The Daemon Process">
 
 - **Tamaño:** mide unas 4,5 veces lo que el jugador, para que se note que es el jefe.
-- **Ataques:** cada 2,2 segundos elige uno al azar: brazos (55 %), embestida (30 %, solo si el jugador está a más de 150 u) u ondas de fuego (15 %).
+- **Ataques:** cada 2,2 segundos elige uno al azar, sin importar a qué distancia esté el jugador: embestida (40 %), brazos (40 %) u ondas de fuego (20 %). Si el jugador está muy cerca, la embestida sigue de largo hasta recorrer al menos 200 u, así que también hay que esquivarla de cerca.
 - **Sala:** es la única de 50 × 50 tiles. El jugador llega por un portal; primero aparece una oleada de 4 Bugs y 3 Spambots y, al derrotarla, aparece el jefe con 4 Bugs más. Mientras dura el combate se ve su barra de vida arriba.
 - **Final:** al derrotarlo se abre una grieta que lleva a la pantalla de victoria.
 
@@ -282,7 +282,7 @@ El jugador puede conseguir dos tipos de armas, una de cuerpo a cuerpo y otra a d
 |---|---|---|
 | USB de comandos (pistola) | Arma ligera que dispara "comandos" de forma rápida pero con un daño reducido por impacto, en la dirección hacia la que apunta el jugador. Ideal para mantener presión constante a corta-media distancia. | 20 de daño · 1,5 ataques/s · alcance 150 · proyectil 300 · atraviesa 2 enemigos |
 | Impresora portátil (fusil de asalto) | Arma que dispara ráfagas de hojas afiladas con un daño moderado por impacto y una cadencia de disparo intermedia, en la dirección hacia la que apunta el jugador. Ofrece un equilibrio entre daño y frecuencia de ataque. | 25 de daño · 2 ataques/s · ráfaga de 3 · alcance 150 · proyectil 200 |
-| Router/antena Wi-Fi (escopeta) | Arma de disparo lento que lanza cinco "paquetes de datos" en abanico, separados unos 7°. Cerca del enemigo impactan casi todos; de lejos se abren y pueden alcanzar a varios enemigos a la vez. | 5 × 15 de daño · 0,5 ataques/s · alcance 175 · proyectil 200 |
+| Router/antena Wi-Fi (escopeta) | Arma de disparo lento que lanza cinco "paquetes de datos" en abanico, separados unos 7°. Cerca del enemigo impactan casi todos; de lejos se abren y pueden alcanzar a varios enemigos a la vez. | 5 × 20 de daño · 0,5 ataques/s · alcance 175 · proyectil 200 |
 
 El daño final de un arma es su daño más el daño extra del jugador (Overclock). Su velocidad de ataque se multiplica por la del jugador (Turbo).
 
@@ -530,7 +530,7 @@ Comparación entre lo que se planteó en el diseño y lo que tiene la versión a
 - **Fuente → máquina de café:** la curación de la tienda pasó de ser una fuente a una máquina de café, más acorde con la facultad.
 - **Bug:** en el diseño se movía de forma errática; en el juego persigue al jugador en línea recta, porque así se lee mejor qué hace.
 - **Spambot:** en vez de mantener la distancia retrocediendo, se acerca hasta tener al jugador a su alcance y se para a disparar.
-- **Router:** dispara cinco proyectiles de 15 de daño en abanico, en lugar de proyectiles de daño completo, para que no sea mucho más fuerte que las demás armas de cerca.
+- **Router:** dispara cinco proyectiles de 20 de daño en abanico, en lugar de proyectiles de daño completo, para que no sea mucho más fuerte que las demás armas de cerca.
 - **Final del juego:** se añadió una pantalla de victoria con el resumen de la partida antes de los créditos.
 - **Pantalla de derrota:** al principio era un texto «GAME OVER» con dos botones; ahora usa el mismo panel que la victoria, en rojo, con el resumen de la partida y atajos de teclado (Enter y Esc).
 
