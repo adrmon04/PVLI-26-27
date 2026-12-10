@@ -100,6 +100,7 @@ export default class Weapon extends Phaser.GameObjects.Sprite {
      */
     static createFireAnimations(scene) {
         Object.entries(WEAPON_SPRITES).forEach(([key, { fireStart, fireDurations }]) => {
+            if (scene.anims.exists(key + "_fire")) return;
             scene.anims.create({
                 key: key + "_fire",
                 frames: fireDurations.map((duration, i) => ({ key, frame: fireStart + i, duration })),

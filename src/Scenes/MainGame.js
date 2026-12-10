@@ -270,6 +270,7 @@ export default class MainGame extends Phaser.Scene {
         // El daño entre enemigos, jugador y armas se conecta en spawnEnemy, al crear cada enemigo
 
         // ------------------------------------ANIMACIONES JUGADOR-----------------------------------------
+        if (!this.anims.exists("player_idle_right")) {
         // Creamos la animación de idle del jugador
         this.anims.create({
             key: "player_idle_right",
@@ -786,6 +787,7 @@ export default class MainGame extends Phaser.Scene {
             frameRate: 14,      // 12 fotogramas a 14 por segundo: algo menos de 1 segundo
             repeat: 0           // Una sola vez
         });
+        }
 
         // Animaciones del jefe final y de sus ataques
         Boss.createAnimations(this);

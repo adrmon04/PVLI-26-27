@@ -27,14 +27,16 @@ export default class Credits extends Phaser.Scene {
 			"menuButtons", 0).setInteractive();
 
 		// Creamos las animaciones que se darán al pulsar cada botón
-		this.anims.create({
-			key: "startButtonAnimation",
-			frames: this.anims.generateFrameNumbers("menuButtons", {
-				start: 2, end: 5
-			}),
-			frameRate: 12,
-			repeat: 0
-		});
+		if (!this.anims.exists("creditsMenuButtonAnimation")) {
+			this.anims.create({
+				key: "creditsMenuButtonAnimation",
+				frames: this.anims.generateFrameNumbers("menuButtons", {
+					start: 2, end: 5
+				}),
+				frameRate: 12,
+				repeat: 0
+			});
+		}
 
 		// Nos encargamos de que que cambie la apariencia del botón en función de
 		// Si se pasa el ratón por encima o si se pulsa
@@ -48,9 +50,9 @@ export default class Credits extends Phaser.Scene {
 		menuButton.on("pointerdown", () => {
 			menuButton.disableInteractive(); // Para evitar doble clic
 			this.sound.play('uiBack');
-			menuButton.play("startButtonAnimation");
+			menuButton.play("creditsMenuButtonAnimation");
 			// Para que hasta que no termine la animación no se cambie de escena
-			menuButton.once("animationcomplete-startButtonAnimation", () => {
+			menuButton.once("animationcomplete-creditsMenuButtonAnimation", () => {
 				this.scene.start("MainMenu", { music: this.creditsMusic });
 			});
 		});

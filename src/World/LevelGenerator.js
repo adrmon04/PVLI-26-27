@@ -1,6 +1,5 @@
 const GRID = 9;
 const GRID_SPACING = 2;
-const HALF_GRID_SPACING = GRID_SPACING / 2;
 const EMPTY_CELL = 0;
 const ROOM_CELL = 1;
 const BRIDGE_CELL = 2;
@@ -71,7 +70,7 @@ export default class LevelGenerator {
         for(const[row, col] of this.cells){
             for(const[dr, dc] of BRIDGE_DIRECTIONS){ //Se tiene en cuenta la derecha y abajo para evitar que se este rescribiendo una celda dos veces
                 if(this.matriz[row + dr]?.[col + dc] == ROOM_CELL){
-                    this.matriz[row + dr / HALF_GRID_SPACING][col + dc / HALF_GRID_SPACING] = BRIDGE_CELL; //Se divide entre 2 para determinar en ambas cordenadas la posicion entre medias de las salas para poner el peunte
+                    this.matriz[row + dr / GRID_SPACING][col + dc / GRID_SPACING] = BRIDGE_CELL; //Se divide entre 2 para determinar en ambas cordenadas la posicion entre medias de las salas para poner el peunte
                 }
             }
         }

@@ -34,10 +34,10 @@ export default class PuzzleMenu extends Phaser.Scene {
     }
 
     // Recibe el puzle elegido y el estado de uso del puzle
-    init(data) {
-        this.question = data.puzzle.question;
-        this.answers = data.puzzle.answers;
-        this.puzzleState = data.puzzleState;
+    init(data = {}) {
+        this.question = data.puzzle?.question ?? '';
+        this.answers = data.puzzle?.answers ?? [];
+        this.puzzleState = data.puzzleState ?? null;
     }
 
     // Creamos el panel del puzle y colocamos la pregunta dentro de su área superior

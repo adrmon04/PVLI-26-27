@@ -1,10 +1,10 @@
-import MainGame from "./scenes/MainGame.js";
-import MainMenu from "./scenes/MainMenu.js";
-import Credits from "./scenes/Credits.js";
+import MainGame from "./Scenes/MainGame.js";
+import MainMenu from "./Scenes/MainMenu.js";
+import Credits from "./Scenes/Credits.js";
 import DefeatMenu from "./Scenes/DefeatMenu.js";
 import PauseMenu from "./Scenes/PauseMenu.js";
 import PuzzleMenu from "./Scenes/PuzzleMenu.js";
-import ShopScene from "./scenes/ShopScene.js";
+import ShopScene from "./Scenes/ShopScene.js";
 import RewardsMenu from "./Scenes/RewardsMenu.js";
 import LoadGame from "./Scenes/LoadGame.js"
 
