@@ -184,9 +184,15 @@ export default class MainGame extends Phaser.Scene {
         this.weapons = [];
         this.upgrades = [];
 
+        // Datos de la partida para la pantalla final: cuándo empezó y cuántos enemigos ha derrotado
+        this.runStats = { startTime: Date.now(), kills: 0 };
+
         if (this.savedPlayer) {
             // Venimos de la tienda: el jugador sigue con su vida, oro, mejoras y armas
             this.restorePlayerState(this.savedPlayer);
+            if (this.savedPlayer.runStats) {
+                this.runStats = { ...this.savedPlayer.runStats };
+            }
         }
         else {
             // Partida nueva. Armas iniciales: una de cada tipo, en los WeaponSpawn de la sala de inicio
@@ -900,7 +906,11 @@ export default class MainGame extends Phaser.Scene {
         enemy.setDepth(3);
         this.enemies.push(enemy);
         // La recompensa se concede solo cuando el enemigo anuncia su primera muerte.
-        enemy.once('death', () => this.rewardEnemy());
+        // También se cuenta para la pantalla final
+        enemy.once('death', () => {
+            this.rewardEnemy();
+            this.runStats.kills++;
+        });
 
         // El daño se comprueba con las hurtboxes (cubren el dibujo), no con los body (que van en los pies).
         // Owner es la entidad a la que pertenece cada hurtbox
@@ -1232,9 +1242,22 @@ export default class MainGame extends Phaser.Scene {
     // Portal de la sala del jefe: fin del juego
     finishGame() {
         this.stopSoundsExcept(null);
-        // Se pasa music: null para que Credits cree su propia música. Si no se pasan datos,
-        // Phaser reutiliza los de la última vez que se abrió Credits (una música ya destruida)
-        this.scene.start('Credits', { music: null });
+
+        // Resumen de la partida para la pantalla final
+        const weapons = [];
+        for (const weapon of this.player.weapons) {
+            if (weapon) {
+                weapons.push({ name: weapon.imgKey, tier: weapon.tier });
+            }
+        }
+
+        this.scene.start('Victory', {
+            time: Date.now() - this.runStats.startTime,
+            kills: this.runStats.kills,
+            gold: this.player.gold,
+            upgrades: this.player.upgradeList.length,
+            weapons: weapons
+        });
     }
 
     // Copia lo que el jugador debe conservar entre niveles. Las armas se guardan como
@@ -1262,7 +1285,8 @@ export default class MainGame extends Phaser.Scene {
             lucky: player.lucky,
             upgradeList: [...player.upgradeList],
             weapons: weapons,
-            activeSlot: player.activeSlot
+            activeSlot: player.activeSlot,
+            runStats: { ...this.runStats }
         };
     }
 

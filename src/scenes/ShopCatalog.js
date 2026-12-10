@@ -13,6 +13,16 @@ const ITEMS = [
     { id: 'Luck', kind: 'upgrade', name: 'Suerte', description: '80% de probabilidad de obtener 2 monedas por enemigo derrotado.', price: 20 }
 ];
 
+// Devuelve el nombre visible de un arma o mejora a partir de su ID (o el propio ID si no está)
+export function getItemName(id) {
+    for (const item of ITEMS) {
+        if (item.id === id) {
+            return item.name;
+        }
+    }
+    return id;
+}
+
 // Precio de compra o mejora de arma según su tier.
 const WEAPON_TIER_PRICES = { 1: 15, 2: 25, 3: 35 };
 

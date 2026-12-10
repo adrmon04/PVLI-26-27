@@ -1,12 +1,13 @@
 import MainGame from "./scenes/MainGame.js";
 import MainMenu from "./scenes/MainMenu.js";
 import Credits from "./scenes/Credits.js";
-import DefeatMenu from "./Scenes/DefeatMenu.js";
-import PauseMenu from "./Scenes/PauseMenu.js";
+import DefeatMenu from "./scenes/DefeatMenu.js";
+import PauseMenu from "./scenes/PauseMenu.js";
 import PuzzleMenu from "./Scenes/PuzzleMenu.js";
 import ShopScene from "./scenes/ShopScene.js";
 import RewardsMenu from "./Scenes/RewardsMenu.js";
 import LoadGame from "./Scenes/LoadGame.js"
+import Victory from "./scenes/Victory.js";
 
 /**
  * Inicio del juego en Phaser. Creamos el archivo de configuración del juego y creamos
@@ -29,7 +30,7 @@ let config = {
 		mode: Phaser.Scale.FIT
 	},
 	// Registra la tienda para el atajo de pruebas y su futura conexión al flujo de niveles.
-	scene: [ LoadGame, MainMenu, MainGame, Credits, DefeatMenu, PauseMenu, PuzzleMenu, ShopScene, RewardsMenu],	// Decimos a Phaser cual es nuestra escena, en este caso la escena es un
+	scene: [ LoadGame, MainMenu, MainGame, Victory, Credits, DefeatMenu, PauseMenu, PuzzleMenu, ShopScene, RewardsMenu],	// Decimos a Phaser cual es nuestra escena, en este caso la escena es un
 	//Objeto formado por el método preload y create definidos más abajo en
 	//Este mismo archivo
 	physics: {
