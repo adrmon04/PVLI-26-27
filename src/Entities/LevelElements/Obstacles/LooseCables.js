@@ -1,10 +1,19 @@
 import Trap from '../Trap.js';
 
+const MILLISECONDS_PER_SECOND = 1000;
 const DAMAGE_PER_SECOND = 1;
-const DAMAGE_INTERVAL = 1000;
-const CONTACT_GAP = 100;
+const DAMAGE_INTERVAL_MS = MILLISECONDS_PER_SECOND;
+const CONTACT_GAP_MS = 100;
 const SHAKE_DURATION = 25; // Duración del efecto de sacudida en milisegundos
 const SHAKE_INTENSITY = 0.025; // Intensidad del efecto de sacudida
+const SPAMBOT_SOUND_VOLUME = 0.2;
+const PROJECTILE_SOUND_VOLUME = 0.3;
+const GLITCH_DURATION_MS = 400;
+const GLITCH_INTERVAL_MS = 45;
+const GLITCH_BAND_COUNT = 4;
+const GLITCH_OVERLAY_ALPHA = 0.05;
+const GLITCH_BAND_ALPHA = 0.35;
+const GLITCH_DEPTH = 900;
 
 /**
  * Cables sueltos: se puede pasar por encima, pero dañan al jugador
@@ -31,25 +40,31 @@ export default class LooseCables extends Trap {
         if (e !== this.scene.player) return;
 
         const now = this.scene.time.now;
-        const isNewContact = now - this.lastOverlapTime > CONTACT_GAP;
+        const isNewContact = now - this.lastOverlapTime > CONTACT_GAP_MS;
 
         if (isNewContact) {
             this.lastDamageTime = now;
-            this.scene.sound.play(`spambotShot${Phaser.Math.Between(3, 4)}`, { volume: 0.2 });
+            this.scene.sound.play(
+                `spambotShot${Phaser.Math.Between(3, 4)}`,
+                { volume: SPAMBOT_SOUND_VOLUME }
+            );
             this.scene.cameras.main.shake(SHAKE_DURATION, SHAKE_INTENSITY);
             this.scene.Glitch({
-                duration: 400,
-                interval: 45,
-                bandCount: 4,
-                overlayAlpha: 0.05,
-                bandAlpha: 0.35,
-                depth: 900
+                duration: GLITCH_DURATION_MS,
+                interval: GLITCH_INTERVAL_MS,
+                bandCount: GLITCH_BAND_COUNT,
+                overlayAlpha: GLITCH_OVERLAY_ALPHA,
+                bandAlpha: GLITCH_BAND_ALPHA,
+                depth: GLITCH_DEPTH
             });
         }
 
-        if (now - this.lastDamageTime >= DAMAGE_INTERVAL) {
+        if (now - this.lastDamageTime >= DAMAGE_INTERVAL_MS) {
             e.takeDamage(this.damagePerSecond);
-            this.scene.sound.play(`usbFireZap${Phaser.Math.Between(1, 2)}`, { volume: 0.3 });
+            this.scene.sound.play(
+                `usbFireZap${Phaser.Math.Between(1, 2)}`,
+                { volume: PROJECTILE_SOUND_VOLUME }
+            );
             this.lastDamageTime = now;
         }
 

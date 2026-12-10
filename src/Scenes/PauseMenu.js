@@ -7,6 +7,14 @@ const BUTTON_HEIGHT = 50;
 const BUTTON_CUT = 6;
 const BUTTON_GAP = 60;
 const FIRST_BUTTON_Y = -25;
+const VEIL_INTRO_DURATION_MS = 120;
+const PANEL_INTRO_DURATION_MS = 140;
+const TITLE_GLITCH_STEP_COUNT = 5;
+const TITLE_GLITCH_STEP_DELAY_MS = 45;
+const TITLE_GHOST_RESET_OFFSET = 2;
+const TITLE_GHOST_RESET_ALPHA = 0.55;
+const TITLE_GLITCH_VERTICAL_POSITION_RATIO = 0.7;
+const TITLE_GLITCH_SLICE_HEIGHT_RATIO = 0.35;
 
 // Lee una variable de css/game.css, para que el menú cambie junto con la paleta de la página
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -285,22 +293,22 @@ export default class PauseMenu extends Phaser.Scene {
         this.veil.setAlpha(0);
         this.panel.setAlpha(0).setScale(0.94);
 
-        this.tweens.add({ targets: this.veil, alpha: 1, duration: 120 });
+        this.tweens.add({ targets: this.veil, alpha: 1, duration: VEIL_INTRO_DURATION_MS });
         this.tweens.add({
             targets: this.panel,
             alpha: 1,
             scale: 1,
-            duration: 140,
+            duration: PANEL_INTRO_DURATION_MS,
             ease: 'Back.easeOut'
         });
     }
 
     // Ráfaga corta de trozos desplazados, como glitch-burst en el CSS
     glitchTitle() {
-        let steps = 5;
+        let steps = TITLE_GLITCH_STEP_COUNT;
 
         this.time.addEvent({
-            delay: 45,
+            delay: TITLE_GLITCH_STEP_DELAY_MS,
             repeat: steps - 1,
             callback: () => {
                 steps--;
@@ -309,14 +317,25 @@ export default class PauseMenu extends Phaser.Scene {
                     const direction = index === 0 ? -1 : 1;
 
                     if (steps === 0) {
-                        ghost.setCrop().setX(direction * 2).setAlpha(0.55);
+                        ghost.setCrop()
+                            .setX(direction * TITLE_GHOST_RESET_OFFSET)
+                            .setAlpha(TITLE_GHOST_RESET_ALPHA);
                         return;
                     }
 
-                    const sliceY = Phaser.Math.Between(0, ghost.height * 0.7);
-                    const sliceHeight = Phaser.Math.Between(6, ghost.height * 0.35);
+                    const sliceY = Phaser.Math.Between(
+                        0,
+                        ghost.height * TITLE_GLITCH_VERTICAL_POSITION_RATIO
+                    );
+                    const sliceHeight = Phaser.Math.Between(
+                        6,
+                        ghost.height * TITLE_GLITCH_SLICE_HEIGHT_RATIO
+                    );
                     ghost.setCrop(0, sliceY, ghost.width, sliceHeight);
-                    ghost.setX(direction * Phaser.Math.Between(3, 7)).setAlpha(1);
+                    ghost.setX(direction * Phaser.Math.Between(
+                        3,
+                        7
+                    )).setAlpha(1);
                 });
             }
         });

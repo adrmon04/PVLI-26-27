@@ -11,6 +11,11 @@ const MAX_HEALTH = 100,
     RANGE = 200,
     PROYECTILE_SPEED = 150,
     ATTACK_SPEED = 1.5;
+const ATTACK_PROJECTILE_FRAME = 4;
+const PROJECTILE_BODY_SIZE = 40;
+const PROJECTILE_BODY_OFFSET_X = 72;
+const PROJECTILE_BODY_OFFSET_Y = 65;
+const SHOT_SOUND_VOLUME = 0.35;
 
 /**
  * Clase que representa al enemigo Spambot
@@ -55,11 +60,11 @@ export default class Spambot extends Enemy {
         // Establecemos un listeners de eventos para gestionar el disparo de proyectiles
         this.on('animationupdate', (anim, frame) => {
             if (anim.key == ('spambot_attack_' + this.lastDirection)
-                && frame.index == 4) {
+                && frame.index == ATTACK_PROJECTILE_FRAME) {
 
                     this.scene.sound.play(
                         `spambotShot${Phaser.Math.Between(1, 4)}`,
-                        { volume: 0.35 }
+                        { volume: SHOT_SOUND_VOLUME }
                     );
 
                     // Si el punto donde nace el proyectil está dentro de un muro (Spambot pegado a él),
@@ -76,9 +81,12 @@ export default class Spambot extends Enemy {
                     else ++this.proyectileAspect;
 
                     // Hacemos que la caja del proyectil coincida con este
-                    const size = 40;
+                    const size = PROJECTILE_BODY_SIZE;
                     proyectile.body.setSize(size, size, false);
-                    proyectile.body.setOffset(72 - size / 2, 65 - size / 2);
+                    proyectile.body.setOffset(
+                        PROJECTILE_BODY_OFFSET_X - size / 2,
+                        PROJECTILE_BODY_OFFSET_Y - size / 2
+                    );
 
                     // Guardamos la posición inicial en la que se crea el proyectil
                     proyectile.setDataEnabled();

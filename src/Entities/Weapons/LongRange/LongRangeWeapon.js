@@ -1,4 +1,8 @@
 import Weapon, { WEAPON_SCALE } from "../Weapon.js";
+
+const BURST_INTERVAL_BASE_MS = 500;
+const USB_SOUND_VOLUME = 0.4;
+
 /**
  * Clase base para armas de largo alcance
  * @extends Weapon
@@ -90,11 +94,14 @@ export default class LongRangeWeapon extends Weapon {
 
     // Dispara un proyectil hacia el objetivo
     Fire(targetX, targetY, remainingBullets = this.burstSize) {
-        const fireInterval = 500 / this.attackSpeed; // Intervalo entre disparos en milisegundos
+        const fireInterval = BURST_INTERVAL_BASE_MS / this.attackSpeed;
 
         if (this.imgKey === 'CommandUSB') {
             // El USB emite una descarga al lanzar cada proyectil
-            this.scene.sound.play(`usbFireZap${Phaser.Math.Between(1, 2)}`, { volume: 0.4 });
+            this.scene.sound.play(
+                `usbFireZap${Phaser.Math.Between(1, 2)}`,
+                { volume: USB_SOUND_VOLUME }
+            );
         }
 
         // Si se dispara el arma, reproducimos la animacion de disparo

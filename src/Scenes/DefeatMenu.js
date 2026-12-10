@@ -6,14 +6,14 @@ export default class DefeatMenu extends Phaser.Scene {
     }
 
     // Inicializa los datos de la escena.
-    init(data) {
-        this.combatMusic = data.combatMusic;
+    init(data = {}) {
+        this.combatMusic = data.combatMusic ?? null;
     }
 
     // Construye los elementos de la escena.
     create() {
         this.events.once('shutdown', () => {
-            this.combatMusic.destroy();
+            if (this.combatMusic) this.combatMusic.destroy();
         });
 
         this.add.text(435, 150, 'GAME OVER', { fontSize: '50px',fontFamily: 'Fuente', fill: '#fff' }).setOrigin(0.5);
@@ -25,20 +25,22 @@ export default class DefeatMenu extends Phaser.Scene {
 			"defeatMenuButtons", 0).setInteractive();
 
 		// Creamos las animaciones que se darán al pulsar cada botón
-		this.anims.create({
-			key: "newGameButtonAnimation",
-			frames: this.anims.generateFrameNumbers("defeatMenuButtons", { start: 8, end: 11
-			}),
-			frameRate: 12,
-			repeat: 0
-		});
-		this.anims.create({
-			key: "mainMenuButtonAnimation",
-			frames: this.anims.generateFrameNumbers("defeatMenuButtons", { start: 2, end: 5
-			}),
-			frameRate: 12,
-			repeat: 0
-		});
+		if (!this.anims.exists("newGameButtonAnimation")) {
+			this.anims.create({
+				key: "newGameButtonAnimation",
+				frames: this.anims.generateFrameNumbers("defeatMenuButtons", { start: 8, end: 11 }),
+				frameRate: 12,
+				repeat: 0
+			});
+		}
+		if (!this.anims.exists("mainMenuButtonAnimation")) {
+			this.anims.create({
+				key: "mainMenuButtonAnimation",
+				frames: this.anims.generateFrameNumbers("defeatMenuButtons", { start: 2, end: 5 }),
+				frameRate: 12,
+				repeat: 0
+			});
+		}
 
 		// Nos encargamos de que que cambie la apariencia del botón en función de
 		// Si se pasa el ratón por encima o si se pulsa

@@ -3,6 +3,7 @@ const PUZZLE_ENTITY_IMAGEKEY = 'puzzleEntity';
 
 // Constante para el rango 
 const INTERACTION_RADIUS = 75;
+const DOOR_SOUND_VOLUME = 0.4;
 
 // Preguntas basadas en los apuntes de C++, POO, SDL y arquitectura de videojuegos
 const PUZZLES = [
@@ -202,7 +203,10 @@ export default class Puzzle extends Phaser.GameObjects.Sprite {
 
         this.once('animationcomplete-puzzle_entity_off', () => {
             if (this.room.bridges.some(bridge => !bridge.isOpen)) {
-                this.scene.sound.play(`doorOpen${Phaser.Math.Between(1, 2)}`, { volume: 0.4 });
+                this.scene.sound.play(
+                    `doorOpen${Phaser.Math.Between(1, 2)}`,
+                    { volume: DOOR_SOUND_VOLUME }
+                );
             }
             for (const bridge of this.room.bridges) {
                 bridge.open();

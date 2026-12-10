@@ -2,6 +2,9 @@
 export const TILE_SIZE = 32;
 export const ENTITY_SIZE = TILE_SIZE * 2;
 
+const HIT_FLASH_DURATION_MS = 150;
+const SPEED_MODIFIER_RESET_DURATION_MS = 1000;
+
 // Altura (en píxeles del frame original) que ocupa el dibujo dentro de cada spritesheet.
 // Los frames tienen mucho espacio transparente alrededor, así que se escala según el dibujo
 // Y no según el frame entero. Si una imagen no está aquí, se usa la altura del frame.
@@ -152,7 +155,7 @@ export default class Entity extends Phaser.GameObjects.Sprite {
             this.setTint(0xff0000);
 
             if (this.hitTimer) this.hitTimer.remove(false);
-            this.hitTimer = this.scene.time.delayedCall(150, () => {
+            this.hitTimer = this.scene.time.delayedCall(HIT_FLASH_DURATION_MS, () => {
                 if (this.active) this.clearTint();
             });
         }
@@ -194,7 +197,7 @@ export default class Entity extends Phaser.GameObjects.Sprite {
     }
 
     preupdate(t, dt) {
-        if (timer >= 1000) {
+        if (timer >= SPEED_MODIFIER_RESET_DURATION_MS) {
             this.speedModifier = 1;
             timer = 0;
         }

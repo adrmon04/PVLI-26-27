@@ -6,7 +6,6 @@
 // Con 0.18 las armas miden unos 36-45 px, en proporción a un jugador de 2 tiles
 export const WEAPON_SCALE = 0.20;
 
-// Distancia máxima al jugador para poder coger el arma
 const PICKUP_RADIUS = 30;
 
 /**
@@ -36,6 +35,8 @@ export const WEAPON_SPRITES = {
 
 const ATTACK_SPEED_UPGRADE = 1.2;
 const DAMAGE_UPGRADE = 1.25;
+const ATTACK_INTERVAL_BASE_MS = 700;
+const PICKUP_SOUND_VOLUME = 0.4;
 
 export default class Weapon extends Phaser.GameObjects.Sprite {
 
@@ -99,6 +100,7 @@ export default class Weapon extends Phaser.GameObjects.Sprite {
      */
     static createFireAnimations(scene) {
         Object.entries(WEAPON_SPRITES).forEach(([key, { fireStart, fireDurations }]) => {
+            if (scene.anims.exists(key + "_fire")) return;
             scene.anims.create({
                 key: key + "_fire",
                 frames: fireDurations.map((duration, i) => ({ key, frame: fireStart + i, duration })),
@@ -131,7 +133,10 @@ export default class Weapon extends Phaser.GameObjects.Sprite {
 
                 // El jugador la equipa (en una ranura libre o sustituyendo al arma activa)
                 if (!player.equipWeapon(this)) return;
-                this.scene.sound.play(`itemPickup${Phaser.Math.Between(1, 3)}`, { volume: 0.4 });
+                this.scene.sound.play(
+                    `itemPickup${Phaser.Math.Between(1, 3)}`,
+                    { volume: PICKUP_SOUND_VOLUME }
+                );
 
                 // Actualizamos el estado del arma
                 this.taken = true;
@@ -169,7 +174,8 @@ export default class Weapon extends Phaser.GameObjects.Sprite {
 
     // Indica si ha pasado el tiempo suficiente desde el último ataque
     canFire(t, player) {
-        return this.attackSpeed > 0 && t - this.lastFireTime >= 700 / (this.attackSpeed * player.attackSpeed);
+        return this.attackSpeed > 0 &&
+            t - this.lastFireTime >= ATTACK_INTERVAL_BASE_MS / (this.attackSpeed * player.attackSpeed);
     }
 
     // Indica si se está reproduciendo la animación de ataque

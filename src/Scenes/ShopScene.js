@@ -4,9 +4,20 @@ import Portal from '../World/Portal.js';
 import { createShopOffers } from './ShopCatalog.js';
 import HUD from '../UI/HUD.js';
 
+const MILLISECONDS_PER_SECOND = 1000;
 const PLAYER_SCALE = 64 / 162;
 const PLAYER_SPEED = 190;
 const AVATAR_COLLISION_RADIUS = 14;
+const AVATAR_TABLE_MARGIN = 24;
+const AVATAR_X_BOUNDARY = 64;
+const AVATAR_Y_BOUNDARY = 96;
+const MAX_AVATAR_DELTA_MS = 50;
+const FOOTSTEP_INTERVAL_MS = 320;
+const FOOTSTEP_SOUND_VOLUME = 0.12;
+const PORTAL_SOUND_VOLUME = 0.35;
+const PURCHASE_SOUND_VOLUME = 0.45;
+const HEALING_SOUND_VOLUME = 0.45;
+const SHOP_MUSIC_VOLUME = 0.4;
 // Vendedor: el dibujo mide 210 px de alto (como los enemigos, en alta resolución)
 // y en la tienda se escala a 80 px, un poco más que el jugador
 const VENDOR_ART_HEIGHT = 210;
@@ -16,6 +27,23 @@ const VENDOR_HEIGHT = 80;
 const TABLE_DEPTH = 5;
 const AVATAR_DEPTH_FRONT = 6;
 const AVATAR_DEPTH_BEHIND = 3;
+const SHOP_OBJECT_DEPTH = 2;
+const LABEL_DEPTH = 3;
+const VENDOR_DEPTH = 4;
+const FRONT_WALL_DEPTH = 10;
+const CARD_STATUS_GAP = 8;
+const VENDOR_TABLE_Y_OFFSET = 12;
+const ENTRY_PORTAL_SCALE = 0.75;
+const OFFER_WEAPON_SCALE = 0.15;
+const OFFER_UPGRADE_SCALE = 0.5;
+const FOUNTAIN_SCALE = 0.8;
+const OFFER_VISUAL_DEPTH_OFFSET = 1;
+const FOUNTAIN_COLLISION_RADIUS = 40;
+const PORTAL_LABEL_Y_OFFSET = 48;
+const FOUNTAIN_LABEL_Y_OFFSET = 54;
+const FOUNTAIN_LABEL_LETTER_SPACING = 2;
+const PORTAL_LABEL_FONT_SIZE = '9px';
+const FOUNTAIN_LABEL_FONT_SIZE = '11px';
 // Carta que describe la oferta o el portal en el que está el jugador.
 // Va arriba en el centro, en el mismo sitio y con un tamaño parecido a la vista previa
 // de las mejoras del nivel (UpgradePreview: 260x90 a 12 px del borde de arriba).
@@ -63,7 +91,7 @@ export default class ShopScene extends Phaser.Scene {
 
         this.shopMusic = this.sound.add('mainGameMusic', {
             loop: true,
-            volume: 0.4
+            volume: SHOP_MUSIC_VOLUME
         });
         this.shopMusic.play();
         this.events.once('shutdown', () => {
@@ -175,7 +203,7 @@ export default class ShopScene extends Phaser.Scene {
         this.doorLayer = this.createTileLayer('Door', tilesets, 2);
         this.decorLayer = this.createTileLayer('Decor', tilesets, 3);
         this.tableLayer = this.createTileLayer('Mesa', tilesets, TABLE_DEPTH);
-        this.frontWallLayer = this.createTileLayer('WallsFront', tilesets, 10);
+        this.frontWallLayer = this.createTileLayer('WallsFront', tilesets, FRONT_WALL_DEPTH);
 
         // Fondo negro: así no se ve la partida pausada que hay debajo de la tienda
         this.cameras.main.setBackgroundColor('#000000');
@@ -284,7 +312,7 @@ export default class ShopScene extends Phaser.Scene {
         const tables = this.zones.tables;
         const middleTable = tables[Math.floor(tables.length / 2)];
         let vendorX = middleTable.centerX;
-        let vendorY = middleTable.y + 12;
+        let vendorY = middleTable.y + VENDOR_TABLE_Y_OFFSET;
         if (this.zones.vendor) {
             vendorX = this.zones.vendor.x;
             vendorY = this.zones.vendor.y;
@@ -292,7 +320,7 @@ export default class ShopScene extends Phaser.Scene {
         this.vendorVisual = this.add.sprite(vendorX, vendorY, 'shop_vendor_px', 0)
             .setOrigin(0.5, 217 / 224)
             .setScale(VENDOR_HEIGHT / VENDOR_ART_HEIGHT)
-            .setDepth(4)
+            .setDepth(VENDOR_DEPTH)
             .play('shop_vendor_px_idle');
 
         // Las mesas no se pueden atravesar
@@ -317,12 +345,12 @@ export default class ShopScene extends Phaser.Scene {
 
         this.entryPortalVisual = this.add.sprite(
             this.entryPortal.x, this.entryPortal.y, 'shop_entry_portal'
-        ).setScale(0.75).setDepth(2).play('shop_entry_portal_idle');
+        ).setScale(ENTRY_PORTAL_SCALE).setDepth(SHOP_OBJECT_DEPTH).play('shop_entry_portal_idle');
 
         // La grieta se abre al entrar en la tienda y después se queda en bucle
         this.exitPortalVisual = this.add.sprite(
             this.exitPortal.x, this.exitPortal.y, 'portal_grieta', 0
-        ).setDepth(2).play('portal_open');
+        ).setDepth(SHOP_OBJECT_DEPTH).play('portal_open');
         this.exitPortalVisual.once('animationcomplete-portal_open', () => {
             this.exitPortalVisual.play('portal_idle');
         });
@@ -331,12 +359,12 @@ export default class ShopScene extends Phaser.Scene {
             { portal: this.entryPortal, label: 'ENTRADA' },
             { portal: this.exitPortal, label: 'SALIDA' }
         ].forEach(({ portal, label }) => {
-            this.add.text(portal.x, portal.y - 48, label, {
+            this.add.text(portal.x, portal.y - PORTAL_LABEL_Y_OFFSET, label, {
                 fontFamily: this.fontTerm,
-                fontSize: '9px',
+                fontSize: PORTAL_LABEL_FONT_SIZE,
                 color: this.palette.ice,
                 align: 'center'
-            }).setOrigin(0.5).setDepth(3);
+            }).setOrigin(0.5).setDepth(LABEL_DEPTH);
         });
     }
 
@@ -355,9 +383,10 @@ export default class ShopScene extends Phaser.Scene {
             }
             // Las armas comparten spritesheet; las mejoras usan su propia animación e imagen.
             const visual = offer.kind === 'weapon'
-                ? this.add.sprite(x, y, 'FloorWeapons', FLOOR_WEAPON_FRAMES[offer.id]).setScale(0.15)
-                : this.add.sprite(x, y, offer.id, 0).setScale(0.5);
-            visual.setDepth(TABLE_DEPTH + 1);
+                ? this.add.sprite(x, y, 'FloorWeapons', FLOOR_WEAPON_FRAMES[offer.id])
+                    .setScale(OFFER_WEAPON_SCALE)
+                : this.add.sprite(x, y, offer.id, 0).setScale(OFFER_UPGRADE_SCALE);
+            visual.setDepth(TABLE_DEPTH + OFFER_VISUAL_DEPTH_OFFSET);
             if (this.anims.exists(`${offer.id}_idle`)) visual.play(`${offer.id}_idle`, true);
 
             return { offer, x, y, visual, purchased: false, zone };
@@ -377,20 +406,20 @@ export default class ShopScene extends Phaser.Scene {
             type: 'circle',
             x: this.fountain.x,
             y: this.fountain.y,
-            radius: 40
+            radius: FOUNTAIN_COLLISION_RADIUS
         });
 
         // La fuente empieza animada; al curar cambiará a su fotograma de fuente vacía.
         this.fountainVisual = this.add.sprite(this.fountain.x, this.fountain.y, 'shop_fountain')
-            .setScale(0.8)
-            .setDepth(2)
+            .setScale(FOUNTAIN_SCALE)
+            .setDepth(SHOP_OBJECT_DEPTH)
             .play('shop_fountain_idle');
 
-        this.add.text(this.fountain.x, this.fountain.y - 54, 'FUENTE', {
+        this.add.text(this.fountain.x, this.fountain.y - FOUNTAIN_LABEL_Y_OFFSET, 'FUENTE', {
             fontFamily: this.fontTerm,
-            fontSize: '11px',
+            fontSize: FOUNTAIN_LABEL_FONT_SIZE,
             color: this.palette.cyan
-        }).setOrigin(0.5).setDepth(3).setLetterSpacing(2);
+        }).setOrigin(0.5).setDepth(LABEL_DEPTH).setLetterSpacing(FOUNTAIN_LABEL_LETTER_SPACING);
     }
 
     createAvatar() {
@@ -458,7 +487,10 @@ export default class ShopScene extends Phaser.Scene {
         this.cardFooter = card.querySelector('.shop-card__footer');
 
         // Mensajes de compra, oro insuficiente...: salen justo debajo de la carta
-        this.statusDom = this.add.dom(this.scale.width / 2, CARD_TOP_MARGIN + CARD_HEIGHT + 8)
+        this.statusDom = this.add.dom(
+            this.scale.width / 2,
+            CARD_TOP_MARGIN + CARD_HEIGHT + CARD_STATUS_GAP
+        )
             .createFromHTML('<div class="shop-status"></div>')
             .setOrigin(0.5, 0)
             .setScrollFactor(0);
@@ -500,7 +532,8 @@ export default class ShopScene extends Phaser.Scene {
     updateAvatarDepth() {
         let behind = false;
         for (const table of this.zones.tables) {
-            const nearX = this.avatar.x > table.x - 24 && this.avatar.x < table.right + 24;
+            const nearX = this.avatar.x > table.x - AVATAR_TABLE_MARGIN &&
+                this.avatar.x < table.right + AVATAR_TABLE_MARGIN;
             if (nearX && this.avatar.y < table.bottom) {
                 behind = true;
             }
@@ -527,22 +560,27 @@ export default class ShopScene extends Phaser.Scene {
         this.avatarFootstepTimer -= delta;
         if (this.avatarFootstepTimer <= 0) {
             const footstepKey = `footstep0${Phaser.Math.Between(0, 9)}`;
-            this.sound.play(footstepKey, { volume: 0.12 });
-            this.avatarFootstepTimer = 320;
+            this.sound.play(footstepKey, { volume: FOOTSTEP_SOUND_VOLUME });
+            this.avatarFootstepTimer = FOOTSTEP_INTERVAL_MS;
         }
 
         // Divide por la magnitud para que el movimiento diagonal no sea más rápido.
-        const step = PLAYER_SPEED * Math.min(delta, 50) / 1000 / magnitude;
+        const step = PLAYER_SPEED * Math.min(delta, MAX_AVATAR_DELTA_MS) /
+            MILLISECONDS_PER_SECOND / magnitude;
         // Resuelve cada eje por separado para permitir deslizarse junto a los obstáculos.
         const nextX = Phaser.Math.Clamp(
-            this.avatar.x + horizontal * step, 64, this.roomWidth - 64
+            this.avatar.x + horizontal * step,
+            AVATAR_X_BOUNDARY,
+            this.roomWidth - AVATAR_X_BOUNDARY
         );
         if (!this.isAvatarPositionBlocked(nextX, this.avatar.y)) {
             this.avatar.x = nextX;
         }
 
         const nextY = Phaser.Math.Clamp(
-            this.avatar.y + vertical * step, 96, this.roomHeight - 96
+            this.avatar.y + vertical * step,
+            AVATAR_Y_BOUNDARY,
+            this.roomHeight - AVATAR_Y_BOUNDARY
         );
         if (!this.isAvatarPositionBlocked(this.avatar.x, nextY)) {
             this.avatar.y = nextY;
@@ -689,7 +727,10 @@ export default class ShopScene extends Phaser.Scene {
             return;
         }
         if (target.type === 'exit') {
-            this.sound.play(`portalEnter${Phaser.Math.Between(1, 3)}`, { volume: 0.35 });
+            this.sound.play(
+                `portalEnter${Phaser.Math.Between(1, 3)}`,
+                { volume: PORTAL_SOUND_VOLUME }
+            );
             // MainGame escucha este evento: cierra la tienda y carga el siguiente nivel
             this.mainGame.events.emit('shop-portal-interaction', {
                 portal: target.type,
@@ -716,7 +757,10 @@ export default class ShopScene extends Phaser.Scene {
         this.player.gold -= price;
         target.shopItem.purchased = true;
         target.shopItem.visual.destroy();
-        this.sound.play(`shopPurchase${Phaser.Math.Between(1, 2)}`, { volume: 0.45 });
+        this.sound.play(
+            `shopPurchase${Phaser.Math.Between(1, 2)}`,
+            { volume: PURCHASE_SOUND_VOLUME }
+        );
         this.showStatus(`${offer.name.toUpperCase()} ADQUIRIDO`);
     }
 
@@ -780,7 +824,10 @@ export default class ShopScene extends Phaser.Scene {
         this.player.health = this.player.maxHealth;
         this.fountainUsed = true;
         this.fountainVisual.stop().setFrame(6);
-        this.sound.play(`healing${Phaser.Math.Between(1, 3)}`, { volume: 0.45 });
+        this.sound.play(
+            `healing${Phaser.Math.Between(1, 3)}`,
+            { volume: HEALING_SOUND_VOLUME }
+        );
         this.showStatus(`+${restored} VIDA`);
     }
 

@@ -3,6 +3,7 @@ const PORTAL_IMAGEKEY = 'portal_grieta';
 
 // Distancia a la que el jugador puede usar el portal con la tecla E
 const INTERACTION_RADIUS = 60;
+const PORTAL_SOUND_VOLUME = 0.35;
 
 /**
  * Portal: grieta que aparece al limpiar el nivel. Al pulsar E cerca de ella se llama a onEnter
@@ -87,7 +88,10 @@ export default class Portal extends Phaser.GameObjects.Sprite {
 
         if (distance <= this.interactionRadius && Phaser.Input.Keyboard.JustDown(this.keys.E)) {
             this.used = true;
-            this.scene.sound.play(`portalEnter${Phaser.Math.Between(1, 3)}`, { volume: 0.35 });
+            this.scene.sound.play(
+                `portalEnter${Phaser.Math.Between(1, 3)}`,
+                { volume: PORTAL_SOUND_VOLUME }
+            );
             this.onEnter();
         }
     }

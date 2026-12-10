@@ -1,12 +1,21 @@
 import BatteryBar from "./BatteryBar.js";
 // Clase auxiliar que crea y actualiza la interfaz dentro de la escena del juego.
+const UI_DEPTH = 1000;
+const GOLD_GLITCH_DURATION_MS = 250;
+const GOLD_GLITCH_INTERVAL_MS = 35;
+const GOLD_GLITCH_BAND_COUNT = 5;
+const GOLD_GLITCH_OVERLAY_ALPHA = 0.22;
+const GOLD_GLITCH_BAND_ALPHA = 0.85;
+const PICKUP_FEEDBACK_DURATION_MS = 200;
+const GOLD_REWARD_DURATION_MS = 850;
+
 export default class HUD {
 
     // Inicializa los datos de la instancia.
     constructor(scene) {
         this.scene = scene;
         // Profundidad alta para dibujar la interfaz por encima de los elementos del juego.
-        this.uiDepth = 1000;
+        this.uiDepth = UI_DEPTH;
 
         // Mantiene los elementos fijos en pantalla, ajusta su profundidad y su opacidad.
         const fijarEnPantalla = (obj, alpha = 1) =>
@@ -110,11 +119,11 @@ export default class HUD {
                 y: this.coinTextPanel.y - this.coinTextPanel.height / 2,
                 width: this.coinTextPanel.width,
                 height: this.coinTextPanel.height,
-                duration: 250,
-                interval: 35,
-                bandCount: 5,
-                overlayAlpha: 0.22,
-                bandAlpha: 0.85,
+                duration: GOLD_GLITCH_DURATION_MS,
+                interval: GOLD_GLITCH_INTERVAL_MS,
+                bandCount: GOLD_GLITCH_BAND_COUNT,
+                overlayAlpha: GOLD_GLITCH_OVERLAY_ALPHA,
+                bandAlpha: GOLD_GLITCH_BAND_ALPHA,
                 depth: this.uiDepth + 1
             });
         }
@@ -294,7 +303,7 @@ export default class HUD {
         if (this.pickupTimer) this.pickupTimer.remove(false);
 
         // Oculta el frame de recogida tras medio segundo.
-        this.pickupTimer = this.scene.time.delayedCall(200, () => {
+        this.pickupTimer = this.scene.time.delayedCall(PICKUP_FEEDBACK_DURATION_MS, () => {
             this.pickupIcon.setVisible(false);
             this.pickupTimer = null;
         });
@@ -328,7 +337,7 @@ export default class HUD {
             targets: rewardText,
             y: y - 32,
             alpha: 0,
-            duration: 850,
+            duration: GOLD_REWARD_DURATION_MS,
             ease: 'Cubic.easeOut',
             onComplete: () => rewardText.destroy()
         });

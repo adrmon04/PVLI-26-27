@@ -4,6 +4,8 @@ const ATTACK_SPEED_GAIN = 1.04;
 const SHOP_DISCOUNT_GAIN = 0.05;
 const UPGRADE_SCALE = 0.5;
 const PICKUP_RADIUS = 30;
+const PICKUP_SOUND_VOLUME = 0.4;
+const PICKUP_EFFECT_Y_OFFSET = 30;
 
 export default class Upgrade extends Phaser.GameObjects.Sprite {
     /**
@@ -38,8 +40,17 @@ export default class Upgrade extends Phaser.GameObjects.Sprite {
         const bounds = this.getBounds();
         if (Phaser.Input.Keyboard.JustDown(this.keys.E)) {
             this.applyUpgrade();
-            this.scene.sound.play(`itemPickup${Phaser.Math.Between(1, 3)}`, { volume: 0.4 });
-            Upgrade.playCollectedEffect(this.scene, player.x, player.y - 30, this.imgKey, this.depth + 1);
+            this.scene.sound.play(
+                `itemPickup${Phaser.Math.Between(1, 3)}`,
+                { volume: PICKUP_SOUND_VOLUME }
+            );
+            Upgrade.playCollectedEffect(
+                this.scene,
+                player.x,
+                player.y - PICKUP_EFFECT_Y_OFFSET,
+                this.imgKey,
+                this.depth + 1
+            );
 
             this.destroy();
         }

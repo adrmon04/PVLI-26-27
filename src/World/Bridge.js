@@ -10,6 +10,10 @@ const TILESETS = [
 ];
 
 const WALLS_FRONT_DEPTH = 10;
+const FLOOR_DEPTH = 0;
+const WALL_DEPTH = 2;
+const DOOR_OPEN_FRAME_ORDER = [0, 1, 2, 3, 4];
+const DOOR_CLOSE_FRAME_ORDER = [...DOOR_OPEN_FRAME_ORDER].reverse();
 
 export default class Bridge {
 
@@ -24,9 +28,9 @@ export default class Bridge {
         this.tileMap = scene.make.tilemap({ key: BRIDGE_TYPES[type].key });
         const tilesets = TILESETS.map(([name, key]) => this.tileMap.addTilesetImage(name, key));
 
-        this.floor = this.tileMap.createLayer('Floor', tilesets, x, y).setDepth(0);
-        this.walls = this.tileMap.createLayer('Walls', tilesets, x, y).setDepth(2);
-        this.door = this.tileMap.createLayer('Door', tilesets, x, y).setDepth(2);
+        this.floor = this.tileMap.createLayer('Floor', tilesets, x, y).setDepth(FLOOR_DEPTH);
+        this.walls = this.tileMap.createLayer('Walls', tilesets, x, y).setDepth(WALL_DEPTH);
+        this.door = this.tileMap.createLayer('Door', tilesets, x, y).setDepth(WALL_DEPTH);
         this.wallsFront = this.tileMap.createLayer('WallsFront', tilesets, x, y).setDepth(WALLS_FRONT_DEPTH);
 
         this.walls.setCollisionByProperty({ solid: true });
@@ -117,7 +121,7 @@ export default class Bridge {
         }
         else {
             // Jugador en la sala de abajo: la puerta de abajo queda detrás de él
-            this.door.setDepth(2);
+            this.door.setDepth(WALL_DEPTH);
         }
     }
 
@@ -163,7 +167,7 @@ export default class Bridge {
 
         this.isOpen = true;
 
-        this.playDoorAnimation([0, 1, 2, 3, 4], () => {
+        this.playDoorAnimation(DOOR_OPEN_FRAME_ORDER, () => {
             for(const doorTile of this.doorTiles){
                 this.door.removeTileAt(doorTile.x, doorTile.y);
             }
@@ -177,7 +181,7 @@ export default class Bridge {
         }
         this.isOpen = false;
 
-        this.playDoorAnimation([4, 3, 2, 1, 0], () => {});
+        this.playDoorAnimation(DOOR_CLOSE_FRAME_ORDER, () => {});
     }
 
     // Hace que una entidad choque con los muros y las puertas del puente

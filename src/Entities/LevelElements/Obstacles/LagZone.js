@@ -1,7 +1,10 @@
 import Trap from '../Trap.js';
 
+const MILLISECONDS_PER_SECOND = 1000;
 const SLOW_PERCENTAGE = 40;
-const SLOW_DURATION = 1;
+const SLOW_DURATION_SECONDS = 1;
+const REENTRY_DELAY_MS = MILLISECONDS_PER_SECOND;
+const SPAMBOT_SOUND_VOLUME = 0.2;
 
 /**
  * Slows the player while they remain inside the affected area.
@@ -25,11 +28,14 @@ export default class LagZone extends Trap {
 
         if (!this.touched) {
             super.onOverlap();
-            this.scene.sound.play(`spambotShot${Phaser.Math.Between(3, 4)}`, { volume: 0.2 });
+            this.scene.sound.play(
+                `spambotShot${Phaser.Math.Between(3, 4)}`,
+                { volume: SPAMBOT_SOUND_VOLUME }
+            );
             e.speedModifier = this.slowPercentage / 100;
-            this.scene.time.delayedCall(SLOW_DURATION * 1000, () => {
+            this.scene.time.delayedCall(SLOW_DURATION_SECONDS * MILLISECONDS_PER_SECOND, () => {
                 e.speedModifier = 1;
-                this.scene.time.delayedCall(1000, () => {
+                this.scene.time.delayedCall(REENTRY_DELAY_MS, () => {
                     this.touched = false;
                 });
             });
