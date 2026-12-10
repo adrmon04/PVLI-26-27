@@ -1,5 +1,6 @@
 import Level from '../World/Level.js';
 import Portal from '../World/Portal.js';
+import Boss from '../Entities/Enemies/Types/Boss/Boss.js';
 
 /**
  * @extends Phaser.Scene
@@ -41,6 +42,7 @@ export default class LoadGame extends Phaser.Scene {
         // Cargarmos todos los recursos del juego
         Level.preload(this);
         Portal.preload(this);
+        Boss.preload(this);
 
         this.load.spritesheet('player_right', 'Assets/images/entities/player/player_right.png', {
             frameWidth: 192,

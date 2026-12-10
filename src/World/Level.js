@@ -29,6 +29,7 @@ import LevelGenerator from './LevelGenerator.js';
  * @property {Bridge[]} bridges - Puentes del nivel
  * @property {Room} start - Sala de inicio
  * @property {object} playerStart - { x, y } donde empieza el jugador
+ * @property {object} entryPortal - { x, y } donde se abre el portal de entrada (solo en la sala del jefe)
  * @property {object[]} weaponSpawns - { tipo, x, y } de cada arma inicial
  * @property {Phaser.Geom.Rectangle} bounds - Rectángulo que ocupa todo el nivel
  */
@@ -47,8 +48,10 @@ const CATALOG = {
     boss: ['Sala_Jefe_Final'],
 };
 
-// Dónde empieza el jugador en la sala del jefe: abajo en el centro, dentro de la zona de entrada
+// Dónde empieza el jugador en la sala del jefe si en Tiled no está el punto del portal de entrada
 const BOSS_PLAYER_START = { x: 800, y: 1400 };
+// Tipo del punto de Tiled (capa Enemies) donde se abre el portal por el que entra el jugador
+const BOSS_ENTRY_TYPE = 'EntryPortal';
 
 // Mismo identificador de casilla que en LevelGenerator
 const id = (row, col) => row + ',' + col;
@@ -196,8 +199,16 @@ export default class Level {
         this.rooms = [room];
         this.bridges = [];
         this.start = room;
-        this.playerStart = BOSS_PLAYER_START;
         this.weaponSpawns = [];
+
+        // El jugador llega por un portal que se abre en el punto de tipo EntryPortal de Tiled
+        this.entryPortal = BOSS_PLAYER_START;
+        for (const object of room.readObjects('Enemies')) {
+            if (object.type === BOSS_ENTRY_TYPE) {
+                this.entryPortal = { x: object.x, y: object.y };
+            }
+        }
+        this.playerStart = this.entryPortal;
 
         this.bounds = Phaser.Geom.Rectangle.Clone(room.bounds);
         scene.physics.world.setBounds(this.bounds.x, this.bounds.y, this.bounds.width, this.bounds.height);

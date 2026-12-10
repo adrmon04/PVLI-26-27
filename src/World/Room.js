@@ -33,7 +33,7 @@ import LooseCables from '../Entities/LevelElements/Obstacles/LooseCables.js';
  * @param {Phaser.Geom.Rectangle} rect - Rectángulo del puente en el mundo
  *
  * ---------- readObjects(layerName) ----------
- * Lee una capa de objetos de Tiled. Devuelve { type, x, y, width, height, ...propiedades } en coordenadas del mundo.
+ * Lee una capa de objetos de Tiled. Devuelve { name, type, x, y, width, height, ...propiedades } en coordenadas del mundo.
  *
  * ---------- update(player, spawnEnemy) ----------
  * Lanza las oleadas al entrar el jugador en sus zonas, cierra los puentes y los abre al limpiar la sala.
@@ -59,11 +59,6 @@ const TILESETS = [
 
 // Profundidad de los muros de abajo: por encima de las entidades (3-4) y por debajo del HUD (1000)
 const WALLS_FRONT_DEPTH = 10;
-
-// Jefe final: vida multiplicada, tamaño y color (rosa de la grieta)
-const BOSS_HEALTH_MULTIPLIER = 8;
-const BOSS_SCALE = 1.4;
-const BOSS_TINT = 0xff7ab8;
 
 export default class Room {
 
@@ -340,6 +335,7 @@ export default class Room {
         for(const object of layer.objects){
             // En Tiled la posición es dentro de la sala: se suma la posición de la sala en el mundo
             const data = {
+                name: object.name,
                 type: object.type,
                 x: this.bounds.x + object.x,
                 y: this.bounds.y + object.y,
@@ -396,14 +392,6 @@ export default class Room {
         return created;
     }
 
-    // Convierte un enemigo normal en el jefe final: mucha más vida, más grande y de otro color
-    makeBoss(enemy) {
-        enemy.maxHealth = enemy.maxHealth * BOSS_HEALTH_MULTIPLIER;
-        enemy.health = enemy.maxHealth;
-        enemy.setScale(enemy.scaleX * BOSS_SCALE, enemy.scaleY * BOSS_SCALE);
-        enemy.setTint(BOSS_TINT);
-    }
-
     // Crea la oleada 1 que estara congelada antes de entrar a la sala
     // Esta la llama Level al empezar el nivel
     spawnFirstWave(spawnEnemy){
@@ -450,9 +438,10 @@ export default class Room {
             this.playSpawnEffect(spawn.x, spawn.y, () => {
                 const enemy = spawnEnemy(spawn.enemy, spawn.x, spawn.y);
 
-                // En Tiled, el EnemySpawn del jefe final tiene la propiedad boss = true
+                // En Tiled, el EnemySpawn del jefe final tiene la propiedad boss = true:
+                // se avisa a la escena para que muestre su barra de vida
                 if (spawn.boss) {
-                    this.makeBoss(enemy);
+                    this.scene.events.emit('bossSpawned', enemy);
                 }
                 this.addEnemy(enemy);
                 this.addEnemyProjectiles(enemy);

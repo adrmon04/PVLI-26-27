@@ -41,6 +41,17 @@ const ENEMY_LAYOUTS = {
         hurtboxOffsetX: 0,
         hurtboxOffsetY: 8,
     },
+    // Jefe final: el pivote está en el suelo bajo el cuerpo; la hurtbox cubre el cuerpo y las patas
+    boss: {
+        pivotX: 273,
+        pivotY: 364,
+        frameWidth: 546,
+        frameHeight: 427,
+        hurtboxWidth: 220,
+        hurtboxHeight: 180,
+        hurtboxOffsetX: 0,
+        hurtboxOffsetY: 15,
+    },
 };
 
 /**
@@ -67,6 +78,7 @@ export default class Enemy extends Entity {
 
         const layoutKey = imgKey.startsWith('spambot_') ? 'spambot'
             : imgKey.startsWith('corruptedTeacher_') ? 'corruptedTeacher'
+            : imgKey.startsWith('boss_') ? 'boss'
             : imgKey;
         const layout = ENEMY_LAYOUTS[layoutKey];
         this.setOrigin(

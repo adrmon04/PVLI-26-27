@@ -14,7 +14,8 @@ const ART_HEIGHT = {
     'spambot_left': 112,   // frame 144x130
     'spambot_right': 112,  // frame 144x130
     'corruptedTeacher_left': 220, // frame 285x324
-    'corruptedTeacher_right': 220 // frame 285x324
+    'corruptedTeacher_right': 220, // frame 285x324
+    'boss_right': 80       // frame 546x427: el dibujo mide 356 px, así el jefe mide unas 4,5 veces lo que el jugador
 };
 
 /**

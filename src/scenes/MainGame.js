@@ -19,6 +19,8 @@ import Bug from '../Entities/Enemies/Types/Bug.js';
 import Trojan from '../Entities/Enemies/Types/Trojan.js';
 import Spambot from '../Entities/Enemies/Types/Spambot.js';
 import CorruptedTeacher from '../Entities/Enemies/Types/CorruptedTeacher.js';
+import Boss from '../Entities/Enemies/Types/Boss/Boss.js';
+import BossBar from '../UI/BossBar.js';
 import CommandUSB from '../Entities/Weapons/LongRange/CommandUSB.js';
 import PortablePrinter from '../Entities/Weapons/LongRange/PortablePrinter.js';
 import Router from '../Entities/Weapons/LongRange/Router.js';
@@ -34,6 +36,9 @@ const LUCKY_DOUBLE_COIN_CHANCE = 0.5;
 
 // Niveles normales antes del jefe. Recorrido: nivel 1 -> tienda -> nivel 2 -> tienda -> nivel 3 -> tienda -> jefe
 const LEVEL_COUNT = 3;
+
+// Nombre del jefe final en su barra de vida
+const BOSS_NAME = 'THE DAEMON PROCESS';
 
 // Sonidos cortos que se dejan terminar aunque se cambie de escena (ver stopSoundsExcept)
 const SOUNDS_THAT_FINISH = ['portalEnter', 'humanDeath'];
@@ -63,9 +68,17 @@ export default class MainGame extends Phaser.Scene {
             this.savedPlayer = data.savedPlayer;
         }
 
+        // Atajo de pruebas: con ?debugBoss=1 en la URL la partida empieza en la sala del jefe
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('debugBoss') === '1' && !this.savedPlayer) {
+            this.levelNumber = LEVEL_COUNT + 1;
+        }
+
         // Después del último nivel normal viene la sala del jefe
         this.isBossLevel = this.levelNumber > LEVEL_COUNT;
         this.portal = null;
+        this.bossBar = null;
+        this.bossIntro = false;
         this.preserveCombatMusicForDefeat = false;
     }
 
@@ -98,6 +111,7 @@ export default class MainGame extends Phaser.Scene {
         this.events.on('roomCleared', this.onRoomCleared, this);
         this.events.on('shop-portal-interaction', this.onShopPortal, this);
         this.events.on('resume', this.resumeCombatMusic, this);
+        this.events.on('bossSpawned', this.onBossSpawned, this);
         this.events.once('shutdown', () => {
             const preservedMusic = this.preserveCombatMusicForDefeat
                 ? this.combatMusic
@@ -110,6 +124,7 @@ export default class MainGame extends Phaser.Scene {
             this.events.off('roomCleared', this.onRoomCleared, this);
             this.events.off('shop-portal-interaction', this.onShopPortal, this);
             this.events.off('resume', this.resumeCombatMusic, this);
+            this.events.off('bossSpawned', this.onBossSpawned, this);
         });
 
         const pauseOnTab = (event) => {
@@ -175,6 +190,12 @@ export default class MainGame extends Phaser.Scene {
         }
         else {
             // Partida nueva. Armas iniciales: una de cada tipo, en los WeaponSpawn de la sala de inicio
+            // (con el atajo ?debugBoss=1 no hay sala de inicio: se dejan junto al portal de entrada)
+            if (this.isBossLevel && this.level.weaponSpawns.length === 0) {
+                const start = this.level.playerStart;
+                this.level.weaponSpawns.push({ tipo: 'distancia', x: start.x - 48, y: start.y - 40 });
+                this.level.weaponSpawns.push({ tipo: 'cuerpo', x: start.x + 48, y: start.y - 40 });
+            }
             for (const spawn of this.level.weaponSpawns) {
                 if (spawn.tipo === 'distancia') {
                     this.weapons.push(new PortablePrinter(this, spawn.x, spawn.y));
@@ -718,12 +739,20 @@ export default class MainGame extends Phaser.Scene {
             repeat: 0           // Una sola vez
         });
 
+        // Animaciones del jefe final y de sus ataques
+        Boss.createAnimations(this);
+
         // Primera oleada de cada sala, congelada hasta que entre el jugador.
         // Va al final porque los enemigos usan las animaciones creadas justo arriba
         this.level.spawnFirstWaves((name, x, y) => this.spawnEnemy(name, x, y));
 
         // Cartel con el nivel en el que estamos
         this.showLevelBanner();
+
+        // En la sala del jefe el jugador llega por un portal
+        if (this.isBossLevel) {
+            this.playBossEntrance();
+        }
 
         // Atajo temporal para probar la tienda sin depender del flujo de niveles.
         if (params.get('debugShop') === '1') {
@@ -761,8 +790,16 @@ export default class MainGame extends Phaser.Scene {
             this.hud.update(this.player, target);
         }
 
-        // Las salas lanzan sus oleadas y abren o cierran sus puentes
-        this.level.update(this.player, (name, x, y) => this.spawnEnemy(name, x, y));
+        // Barra de vida del jefe
+        if (this.bossBar) {
+            this.bossBar.update();
+        }
+
+        // Las salas lanzan sus oleadas y abren o cierran sus puentes.
+        // Mientras el jugador sale del portal de entrada la pelea todavía no empieza
+        if (!this.bossIntro) {
+            this.level.update(this.player, (name, x, y) => this.spawnEnemy(name, x, y));
+        }
     }
 
     // Crea un enemigo a partir del nombre que tiene en Tiled (propiedad enemy de los EnemySpawn).
@@ -779,6 +816,8 @@ export default class MainGame extends Phaser.Scene {
                 return new Spambot(this, x, y, this.player);
             case 'CorruptedTeacher':
                 return new CorruptedTeacher(this, x, y, this.player);
+            case 'Boss':
+                return new Boss(this, x, y, this.player);
         }
         console.error('Enemigo desconocido en Tiled:', name);
         return null;
@@ -1073,6 +1112,51 @@ export default class MainGame extends Phaser.Scene {
         } else if (!this.mainGameMusic.isPlaying) {
             this.mainGameMusic.play();
         }
+    }
+
+    // Llegada a la sala del jefe: se abre una grieta en el punto "Portal de entrada" de Tiled (tipo EntryPortal)
+    // y el jugador sale de ella cuando ya está abierta. Después la grieta se desvanece
+    playBossEntrance() {
+        const spot = this.level.entryPortal;
+        this.bossIntro = true;
+
+        // El jugador (y su arma) no se ve ni se mueve hasta que la grieta se abre
+        this.player.setVisible(false);
+        this.player.blockMovement();
+        if (this.player.weapon) {
+            this.player.weapon.setVisible(false);
+        }
+
+        // Es una grieta de entrada: no se puede usar para salir
+        const entrance = new Portal(this, spot.x, spot.y, () => {});
+        entrance.used = true;
+        entrance.setDepth(2.5);
+
+        entrance.once('animationcomplete-portal_open', () => {
+            this.sound.play(`portalEnter${Phaser.Math.Between(1, 3)}`, { volume: 0.35 });
+            this.player.setVisible(true);
+            this.player.unblockMovement();
+            if (this.player.weapon) {
+                this.player.weapon.setVisible(true);
+            }
+            this.bossIntro = false;
+
+            this.tweens.add({
+                targets: entrance,
+                alpha: 0,
+                delay: 1200,
+                duration: 600,
+                onComplete: () => entrance.destroy()
+            });
+        });
+    }
+
+    // Aparece el jefe (lo avisa Room): se muestra su barra de vida arriba
+    onBossSpawned(boss) {
+        this.bossBar = new BossBar(this, boss, BOSS_NAME);
+        boss.once('destroy', () => {
+            this.bossBar = null;
+        });
     }
 
     // Crea el portal. En un nivel normal lleva a la tienda; en la sala del jefe, al final del juego

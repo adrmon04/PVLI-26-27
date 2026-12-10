@@ -212,6 +212,14 @@ Todos los enemigos comparten las siguientes características: infligen daño al 
 ![Enemigos](<imagenes GDD/personaje y enemigos/Enemigos.png>)
 ![Enemigos](<imagenes GDD/personaje y enemigos/PopUpSpritesheet.png>)
 
+**Jefe final: The Daemon Process**
+
+El Profesor corrupto es solo un enemigo élite de las salas de combate; el jefe final es otro enemigo, el que se describe aquí.
+
+| Nombre | Descripción/Comportamiento | Métricas |
+|---|---|---|
+| The Daemon Process (jefe final) | Esqueleto de cuatro patas envuelto en fuego verde corrupto, con cráneo de carnero y un corazón «bugeado» que late dentro de la caja torácica. Mide aproximadamente **3 veces lo que el jugador**, por eso su sala (50×50 tiles) es mucho más grande que una sala normal: el jugador tiene que poder verlo entero en pantalla y leer sus movimientos. Ataque principal: golpea el suelo y unos brazos esqueléticos salen del suelo bajo el jugador. El resto de ataques están por elegir entre las propuestas de arte (fork bomb, latido de pila desbordada, caras del fuego liberadas, embestida de carnero, pantalla de error, rejilla de LOD bajo, vértices disparados y núcleo expuesto). | Por definir |
+
 ### 5.2 Objetos
 
 Existen dos categorías principales de objetos: armas y mejoras.
@@ -446,7 +454,7 @@ Regla de color funcional: todo lo que daña al jugador se dibuja en tonos cálid
 
 - **Jugador:** sprite de **E** con animaciones de idle, caminar en 4 direcciones, ataque cuerpo a cuerpo, disparo, recibir daño y muerte.
 - **Enemigos:** Bug, Pop-up (incluye animación de aparición y explosión), Troyano (forma camuflada y forma activa), Spam-bot y Profesor corrupto; cada uno con idle, movimiento, ataque y muerte.
-- **Jefe final:** sprite de mayor tamaño con un set de animaciones por ataque, pendiente de definir junto al propio diseño del jefe.
+- **Jefe final (The Daemon Process):** sprite unas 3 veces más grande que el jugador, con idle, caminar, ataque, daño y muerte, más un sprite aparte para los brazos que salen del suelo en su ataque. Las animaciones de los ataques extra se harán cuando se elijan.
 - **Tilesets:** uno por zona temática (aulas, laboratorios, biblioteca, sala de servidores), con variantes de suelo, paredes y puertas (abierta/cerrada/especial).
 - **Props:** pupitres, sillas, ordenadores, estanterías, cables, racks y pizarras; algunos deben ser coherentes con el camuflaje del Troyano.
 - **Obstáculos:** Suelo corrupto (animado), Pantallazo azul, Cables sueltos y Zona de lag, todos con lectura visual inmediata de su área de efecto.
