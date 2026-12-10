@@ -1,5 +1,22 @@
 import Entity from "../Entity.js";
 
+const MILLISECONDS_PER_SECOND = 1000;
+const DEFAULT_ENEMY_LAYOUT = {
+    originX: 0.54,
+    originY: 0.73,
+    bodyWidth: 200,
+    bodyHeight: 80,
+    pivotY: 588,
+    hurtboxWidth: 32,
+    hurtboxHeight: 50,
+    hurtboxOffsetY: -8,
+    hurtboxOffsetX: 0
+};
+const ENTITY_BODY_WIDTH = 32;
+const ENTITY_BODY_HEIGHT = 16;
+const ENEMY_HURT_SOUND_VOLUME = 0.3;
+const EXPLOSION_SOUND_VOLUME = 0.4;
+
 const ENEMY_LAYOUTS = {
     bug: {
         pivotX: 111,
@@ -82,23 +99,23 @@ export default class Enemy extends Entity {
             : imgKey;
         const layout = ENEMY_LAYOUTS[layoutKey];
         this.setOrigin(
-            layout ? layout.pivotX / layout.frameWidth : 0.54,
-            layout ? layout.pivotY / layout.frameHeight : 0.73
+            layout ? layout.pivotX / layout.frameWidth : DEFAULT_ENEMY_LAYOUT.originX,
+            layout ? layout.pivotY / layout.frameHeight : DEFAULT_ENEMY_LAYOUT.originY
         );
 
-        const bodyW = layout ? 32 / Math.abs(this.scaleX) : 200;
-        const bodyH = layout ? 16 / Math.abs(this.scaleY) : 80;
+        const bodyW = layout ? ENTITY_BODY_WIDTH / Math.abs(this.scaleX) : DEFAULT_ENEMY_LAYOUT.bodyWidth;
+        const bodyH = layout ? ENTITY_BODY_HEIGHT / Math.abs(this.scaleY) : DEFAULT_ENEMY_LAYOUT.bodyHeight;
         this.body.setSize(bodyW, bodyH);
         this.body.setOffset(
-            (layout ? layout.pivotX : this.width * 0.54) - bodyW / 2,
-            (layout ? layout.pivotY : 588) - bodyH
+            (layout ? layout.pivotX : this.width * DEFAULT_ENEMY_LAYOUT.originX) - bodyW / 2,
+            (layout ? layout.pivotY : DEFAULT_ENEMY_LAYOUT.pivotY) - bodyH
         );
 
         this.createHurtbox(
-            layout ? layout.hurtboxWidth : 32,
-            layout ? layout.hurtboxHeight : 50,
-            layout ? layout.hurtboxOffsetY : -8,
-            layout ? layout.hurtboxOffsetX : 0
+            layout ? layout.hurtboxWidth : DEFAULT_ENEMY_LAYOUT.hurtboxWidth,
+            layout ? layout.hurtboxHeight : DEFAULT_ENEMY_LAYOUT.hurtboxHeight,
+            layout ? layout.hurtboxOffsetY : DEFAULT_ENEMY_LAYOUT.hurtboxOffsetY,
+            layout ? layout.hurtboxOffsetX : DEFAULT_ENEMY_LAYOUT.hurtboxOffsetX
         );
     }
 
@@ -117,7 +134,7 @@ export default class Enemy extends Entity {
             return false;
         }
 
-        this.nextAttackTime = now + 1000 / this.attackSpeed;
+        this.nextAttackTime = now + MILLISECONDS_PER_SECOND / this.attackSpeed;
         return true;
     }
 
@@ -129,7 +146,7 @@ export default class Enemy extends Entity {
         if (wasAlive && survives && amount > 0) {
             this.scene.sound.play(
                 `enemyHurt${Phaser.Math.Between(1, 3)}`,
-                { volume: 0.3 }
+                { volume: ENEMY_HURT_SOUND_VOLUME }
             );
         }
 
@@ -145,7 +162,7 @@ export default class Enemy extends Entity {
         if (!this.imgKey.startsWith('corruptedTeacher_')) {
             this.scene.sound.play(
                 `trojanExplosion${Phaser.Math.Between(0, 2)}`,
-                { volume: 0.4 }
+                { volume: EXPLOSION_SOUND_VOLUME }
             );
         }
         this.emit('death');

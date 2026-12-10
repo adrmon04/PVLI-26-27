@@ -57,7 +57,23 @@ const TILESETS = [
     ['faculty_decor', 'tiles_decor', 'Assets/Tiles/tiledsets/faculty_decor.png'],
 ];
 
-// Profundidad de los muros de abajo: por encima de las entidades (3-4) y por debajo del HUD (1000)
+const FLOOR_DEPTH = 0;
+const TRAPS_DEPTH = 1;
+const WALLS_DEPTH = 2;
+const DECOR_DEPTH = WALLS_DEPTH;
+const SPAWN_EFFECT_DEPTH = 5;
+const FIRST_WAVE_NUMBER = 1;
+const SECOND_WAVE_NUMBER = 2;
+const WAVE_NUMBER_OFFSET = FIRST_WAVE_NUMBER;
+const FIRST_WAVE_INDEX = 0;
+const SECOND_WAVE_INDEX = SECOND_WAVE_NUMBER - WAVE_NUMBER_OFFSET;
+const WAVE_COUNT = 2;
+const SPAWN_EFFECT_FRAME = 5;
+const SPAWN_EFFECT_ORIGIN_X = 0.5;
+const SPAWN_EFFECT_ORIGIN_Y = 80 / 96;
+const DOOR_SOUND_VOLUME = 0.4;
+
+// Profundidad de los muros de abajo: por encima de las entidades y por debajo del HUD.
 const WALLS_FRONT_DEPTH = 10;
 
 export default class Room {
@@ -78,10 +94,10 @@ export default class Room {
         const tilesets = TILESETS.map(([name, imgKey]) => this.tileMap.addTilesetImage(name, imgKey));
 
         // Creamos las capas (el nombre debe coincidir con el de Tiled)
-        this.floor = this.tileMap.createLayer('Floor', tilesets, x, y).setDepth(0);
-        this.traps = this.tileMap.createLayer('Traps', tilesets, x, y).setDepth(1);
-        this.walls = this.tileMap.createLayer('Walls', tilesets, x, y).setDepth(2);
-        this.door = this.tileMap.createLayer('Door', tilesets, x, y).setDepth(2);
+        this.floor = this.tileMap.createLayer('Floor', tilesets, x, y).setDepth(FLOOR_DEPTH);
+        this.traps = this.tileMap.createLayer('Traps', tilesets, x, y).setDepth(TRAPS_DEPTH);
+        this.walls = this.tileMap.createLayer('Walls', tilesets, x, y).setDepth(WALLS_DEPTH);
+        this.door = this.tileMap.createLayer('Door', tilesets, x, y).setDepth(WALLS_DEPTH);
 
         // Muros de abajo: se dibujan POR ENCIMA del jugador para que parezca que pasa por detrás.
         // Es opcional: si la sala no tiene esta capa en Tiled, se queda en null
@@ -94,7 +110,7 @@ export default class Room {
         this.door.setCollisionByProperty({ solid: true });
 
         // Creacion de la decoracion
-        this.decor = this.tileMap.createLayer('Decor', tilesets, x, y).setDepth(2);
+        this.decor = this.tileMap.createLayer('Decor', tilesets, x, y).setDepth(DECOR_DEPTH);
         this.decor.setCollisionByProperty({ solid: true });
         // En los muros de abajo solo choca el frente (wall_face): el jugador puede meterse
         // En el techo del muro y queda medio tapado por él, como en una vista 3/4
@@ -121,7 +137,7 @@ export default class Room {
         this.sleeping = [];  // Enemigos de la oleada 1 esperando al jugador
 
         // Una sala sin enemigos (inicio, puzle) ya está limpia
-        if (this.waves[0].length === 0 && this.waves[1].length === 0) {
+        if (this.waves[FIRST_WAVE_INDEX].length === 0 && this.waves[SECOND_WAVE_INDEX].length === 0) {
             this.state = 'cleared';
         }
         else {
@@ -359,7 +375,7 @@ export default class Room {
     // y los EnemySpawn se reparten por su propiedad wave (1 o 2)
     readEnemies(){
         this.zones = [];
-        this.waves = [[], []];
+        this.waves = Array.from({ length: WAVE_COUNT }, () => []);
 
         for (const object of this.readObjects('Enemies')){
             if(object.type === 'Trigger'){
@@ -367,7 +383,7 @@ export default class Room {
                 this.zones.push(zone);
             }else if(object.type === 'EnemySpawn') {
                 // wave vale 1 o 2, pero los arrays empiezan en 0 por eso se le resta 1
-                this.waves[object.wave -1].push(object);
+                this.waves[object.wave - WAVE_NUMBER_OFFSET].push(object);
             }
         }
     }
@@ -375,7 +391,7 @@ export default class Room {
     spawnWave(number, spawnEnemy){
         const created = [];
 
-        for(const spawn of this.waves[number -1]){
+        for(const spawn of this.waves[number - WAVE_NUMBER_OFFSET]){
             const enemy = spawnEnemy(spawn.enemy, spawn.x, spawn.y);
             this.addEnemy(enemy);
             this.addEnemyProjectiles(enemy);
@@ -395,7 +411,7 @@ export default class Room {
     // Crea la oleada 1 que estara congelada antes de entrar a la sala
     // Esta la llama Level al empezar el nivel
     spawnFirstWave(spawnEnemy){
-        this.sleeping = this.spawnWave(1, spawnEnemy);
+        this.sleeping = this.spawnWave(FIRST_WAVE_NUMBER, spawnEnemy);
         
         for(const enemy of this.sleeping){
             enemy.setActive(false);
@@ -407,15 +423,15 @@ export default class Room {
     playSpawnEffect(x, y, onAppear) {
         const effect = this.scene.add.sprite(x, y, 'spawn_effect');
 
-        effect.setOrigin(0.5, 80/ 96);
+        effect.setOrigin(SPAWN_EFFECT_ORIGIN_X, SPAWN_EFFECT_ORIGIN_Y);
 
         // Por encima de los enemigos (3) y por debajo de los muros de abajo (10)
-        effect.setDepth(5);
+        effect.setDepth(SPAWN_EFFECT_DEPTH);
 
         let appeared = false;
 
         effect.on('animationupdate', (animation, frame) => {
-            if(!appeared && frame.textureFrame === 5){
+            if(!appeared && frame.textureFrame === SPAWN_EFFECT_FRAME){
                 appeared = true;
                 onAppear();
             }
@@ -430,7 +446,7 @@ export default class Room {
 
     //Creador de la oleada 2 donde los enemigos salen con el efecto de aparicion
     spawnSecondWave(spawnEnemy){
-        for(const spawn of this.waves[1]){
+        for(const spawn of this.waves[SECOND_WAVE_INDEX]){
             // Se cuenta YA, antes de que exista. Si no, mientras dura el efecto alive valdría 0
             // y update() daría la sala por limpia sin haber luchado
             this.alive++;
@@ -478,7 +494,7 @@ export default class Room {
                 if (this.bridges.some(bridge => bridge.isOpen)) {
                     this.scene.sound.play(
                         `doorClose${Phaser.Math.Between(1, 2)}`,
-                        { volume: 0.4 }
+                        { volume: DOOR_SOUND_VOLUME }
                     );
                 }
                 for (const bridge of this.bridges) {
@@ -504,7 +520,7 @@ export default class Room {
                 if (this.bridges.some(bridge => !bridge.isOpen)) {
                     this.scene.sound.play(
                         `doorOpen${Phaser.Math.Between(1, 2)}`,
-                        { volume: 0.4 }
+                        { volume: DOOR_SOUND_VOLUME }
                     );
                 }
                 for (const bridge of this.bridges) {

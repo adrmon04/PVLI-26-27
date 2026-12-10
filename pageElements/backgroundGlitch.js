@@ -6,6 +6,8 @@ const COLORS = ['#19e3ff', '#ee3d84', '#5dff3a', '#e4204d'];
 // Tiempo entre ráfagas de glitch (ms)
 const MIN_WAIT = 400;
 const MAX_WAIT = 2000;
+const BLOCK_CHANCE = 0.3;
+const TEAR_DURATION_MS = 180;
 
 // Probabilidad de que una ráfaga venga con "desgarro" de toda la pantalla
 const TEAR_CHANCE = 0.15;
@@ -36,7 +38,7 @@ if (!reduceMotion) {
      */
     function spawnBar() {
         const bar = document.createElement('span');
-        const isBlock = Math.random() < 0.3;
+        const isBlock = Math.random() < BLOCK_CHANCE;
 
         bar.className = 'bg-glitch__bar';
         if (isBlock) {
@@ -72,7 +74,7 @@ if (!reduceMotion) {
 
         if (Math.random() < TEAR_CHANCE) {
             layer.classList.add('bg-glitch--tear');
-            setTimeout(() => layer.classList.remove('bg-glitch--tear'), 180);
+            setTimeout(() => layer.classList.remove('bg-glitch--tear'), TEAR_DURATION_MS);
         }
 
         setTimeout(burst, random(MIN_WAIT, MAX_WAIT));

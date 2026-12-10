@@ -5,6 +5,7 @@ const PANEL_Y = 26;            // Centro del panel, arriba de la pantalla
 const BAR_WIDTH = 320;
 const BAR_HEIGHT = 8;
 const CORNER = 14;             // Largo de las esquinas cian
+const UI_DEPTH = 1000;
 
 // Colores de la pantalla de carga
 const PANEL_COLOR = 0x0b1020;
@@ -12,9 +13,6 @@ const BORDER_COLOR = 0x2c3a52;
 const CYAN = 0x45f2e7;
 const GREEN = 0x58ff72;
 const TRACK_COLOR = 0x1b2436;
-
-// Profundidad de la interfaz (igual que el HUD)
-const UI_DEPTH = 1000;
 
 /**
  * Barra de vida del jefe final, arriba en el centro de la pantalla.

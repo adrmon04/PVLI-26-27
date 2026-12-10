@@ -33,9 +33,49 @@ import Portal from '../World/Portal.js';
 // Recompensa base por enemigo y probabilidad de duplicarla cuando Suerte está activa.
 const COINS_PER_ENEMY = 1;
 const LUCKY_DOUBLE_COIN_CHANCE = 0.5;
+const LUCKY_COIN_MULTIPLIER = 2;
 
 // Niveles normales antes del jefe. Recorrido: nivel 1 -> tienda -> nivel 2 -> tienda -> nivel 3 -> tienda -> jefe
 const LEVEL_COUNT = 3;
+const FIRST_LEVEL_NUMBER = 1;
+const BOSS_LEVEL_NUMBER = LEVEL_COUNT + 1;
+const MAIN_GAME_MUSIC_VOLUME = 0.55;
+const COMBAT_MUSIC_VOLUME = 0.55;
+const ENEMY_HEALTH_PER_LEVEL = 0.2;
+const ENEMY_DAMAGE_PER_LEVEL = 0.1;
+const ENEMY_SPEED_PER_LEVEL = 0.05;
+const ENEMY_ATTACK_SPEED_PER_LEVEL = 0.1;
+const PORTAL_SOUND_VOLUME = 0.35;
+const GOLD_SOUND_VOLUME = 0.4;
+const PROJECTILE_SOUND_VOLUME = 0.4;
+const ENEMY_PROJECTILE_SOUND_VOLUME = 0.3;
+const PORTAL_DEPTH = 2.5;
+const PLAYER_DEPTH = 3;
+const ENEMY_DEPTH = 3;
+const WEAPON_DEPTH = 4;
+const UPGRADE_DEPTH = 2.5;
+const BOSS_START_WEAPON_OFFSET_X = 48;
+const BOSS_START_WEAPON_OFFSET_Y = 40;
+const PORTAL_POSITION_Y_OFFSET = 48;
+const PORTAL_FEET_OFFSET_Y = 8;
+const PORTAL_CENTER_OFFSET_Y = 48;
+const PORTAL_FADE_DELAY_MS = 1200;
+const PORTAL_FADE_DURATION_MS = 600;
+const LEVEL_BANNER_Y = 70;
+const UI_DEPTH = 1000;
+const LEVEL_BANNER_DELAY_MS = 1800;
+const LEVEL_BANNER_DURATION_MS = 700;
+const RANDOM_WEAPON_TYPES = [CommandUSB, PortablePrinter, Router, MechanicalKeyboard, CPU, HDMICable];
+const GLITCH_MIN_VISIBLE_BAND_SIZE = 1;
+const GLITCH_MIN_TOTAL_STEPS = 1;
+const GLITCH_MIN_BAND_WIDTH_RATIO = 0.25;
+const GLITCH_OVERLAY_FLICKER_ALPHA = 0.3;
+const DEFAULT_GLITCH_BAND_COUNT = 4;
+const DEFAULT_GLITCH_DURATION_MS = 100;
+const DEFAULT_GLITCH_INTERVAL_MS = 35;
+const DEFAULT_GLITCH_OVERLAY_ALPHA = 0.1;
+const DEFAULT_GLITCH_BAND_ALPHA = 0.35;
+const DEFAULT_GLITCH_DEPTH = 900;
 
 // Nombre del jefe final en su barra de vida
 const BOSS_NAME = 'THE DAEMON PROCESS';
@@ -58,7 +98,7 @@ export default class MainGame extends Phaser.Scene {
     // Partida nueva: scene.start('MainGame', { levelNumber: 1 })
     // Siguiente nivel: scene.restart({ levelNumber: 2, savedPlayer: {...} })
     init(data) {
-        this.levelNumber = 1;
+        this.levelNumber = FIRST_LEVEL_NUMBER;
         this.savedPlayer = null;
 
         if (data && data.levelNumber) {
@@ -71,7 +111,7 @@ export default class MainGame extends Phaser.Scene {
         // Atajo de pruebas: con ?debugBoss=1 en la URL la partida empieza en la sala del jefe
         const params = new URLSearchParams(window.location.search);
         if (params.get('debugBoss') === '1' && !this.savedPlayer) {
-            this.levelNumber = LEVEL_COUNT + 1;
+            this.levelNumber = BOSS_LEVEL_NUMBER;
         }
 
         // Después del último nivel normal viene la sala del jefe
@@ -98,11 +138,11 @@ export default class MainGame extends Phaser.Scene {
         this.level = new Level(this, seed, this.isBossLevel);
         this.mainGameMusic = this.sound.add('mainGameMusic', {
             loop: true,
-            volume: 0.55
+            volume: MAIN_GAME_MUSIC_VOLUME
         });
         this.combatMusic = this.sound.add('combatMusic', {
             loop: true,
-            volume: 0.55
+            volume: COMBAT_MUSIC_VOLUME
         });
         this.mainGameMusic.play();
 
@@ -193,8 +233,16 @@ export default class MainGame extends Phaser.Scene {
             // (con el atajo ?debugBoss=1 no hay sala de inicio: se dejan junto al portal de entrada)
             if (this.isBossLevel && this.level.weaponSpawns.length === 0) {
                 const start = this.level.playerStart;
-                this.level.weaponSpawns.push({ tipo: 'distancia', x: start.x - 48, y: start.y - 40 });
-                this.level.weaponSpawns.push({ tipo: 'cuerpo', x: start.x + 48, y: start.y - 40 });
+                this.level.weaponSpawns.push({
+                    tipo: 'distancia',
+                    x: start.x - BOSS_START_WEAPON_OFFSET_X,
+                    y: start.y - BOSS_START_WEAPON_OFFSET_Y
+                });
+                this.level.weaponSpawns.push({
+                    tipo: 'cuerpo',
+                    x: start.x + BOSS_START_WEAPON_OFFSET_X,
+                    y: start.y - BOSS_START_WEAPON_OFFSET_Y
+                });
             }
             for (const spawn of this.level.weaponSpawns) {
                 if (spawn.tipo === 'distancia') {
@@ -215,9 +263,9 @@ export default class MainGame extends Phaser.Scene {
         }
 
         // Las mejoras quedan sobre la sala, pero por debajo del jugador.
-        this.player.setDepth(3);
-        this.weapons.forEach(weapon => weapon.setDepth(4));
-        this.upgrades.forEach(upgrade => upgrade.setDepth(2.5));
+        this.player.setDepth(PLAYER_DEPTH);
+        this.weapons.forEach(weapon => weapon.setDepth(WEAPON_DEPTH));
+        this.upgrades.forEach(upgrade => upgrade.setDepth(UPGRADE_DEPTH));
 
         // El daño entre enemigos, jugador y armas se conecta en spawnEnemy, al crear cada enemigo
 
@@ -863,7 +911,10 @@ export default class MainGame extends Phaser.Scene {
         if (!proyectile.active || proyectile.hitEnemies.has(enemyBox.owner)) return;
 
         proyectile.hitEnemies.add(enemyBox.owner);
-        this.sound.play(`projectileImpact${Phaser.Math.Between(1, 8)}`, { volume: 0.4 });
+        this.sound.play(
+            `projectileImpact${Phaser.Math.Between(1, 8)}`,
+            { volume: PROJECTILE_SOUND_VOLUME }
+        );
         enemyBox.owner.takeDamage(proyectile.getData('damage'));
 
         if (proyectile.enemiesPenetrated <= 0) proyectile.destroy();
@@ -876,10 +927,10 @@ export default class MainGame extends Phaser.Scene {
         if (this.isBossLevel || this.levelNumber <= 1) return;
         const levelStep = this.levelNumber - 1;
 
-        const healthMultiplier = 1 + 0.2 * levelStep;
-        const damageMultiplier = 1 + 0.1 * levelStep;
-        const speedMultiplier = 1 + 0.05 * levelStep;
-        const attackSpeedMultiplier = 1 + 0.1 * levelStep;
+        const healthMultiplier = 1 + ENEMY_HEALTH_PER_LEVEL * levelStep;
+        const damageMultiplier = 1 + ENEMY_DAMAGE_PER_LEVEL * levelStep;
+        const speedMultiplier = 1 + ENEMY_SPEED_PER_LEVEL * levelStep;
+        const attackSpeedMultiplier = 1 + ENEMY_ATTACK_SPEED_PER_LEVEL * levelStep;
 
         enemy.maxHealth = Math.ceil(enemy.maxHealth * healthMultiplier);
         enemy.health = enemy.maxHealth;
@@ -897,7 +948,7 @@ export default class MainGame extends Phaser.Scene {
     spawnEnemy(name, x, y) {
         const enemy = this.createEnemy(name, x, y);
         this.applyEnemyLevelScaling(enemy);
-        enemy.setDepth(3);
+        enemy.setDepth(ENEMY_DEPTH);
         this.enemies.push(enemy);
         // La recompensa se concede solo cuando el enemigo anuncia su primera muerte.
         enemy.once('death', () => this.rewardEnemy());
@@ -917,7 +968,10 @@ export default class MainGame extends Phaser.Scene {
             const projectileOverlap = this.physics.add.overlap(this.player.hurtbox, enemy.proyectiles, (playerBox, proyectile) => {
                 if (enemy.active && enemy.canAttack()) {
                     if (enemy instanceof Spambot) {
-                        this.sound.play(`usbFireZap${Phaser.Math.Between(1, 2)}`, { volume: 0.3 });
+                        this.sound.play(
+                            `usbFireZap${Phaser.Math.Between(1, 2)}`,
+                            { volume: ENEMY_PROJECTILE_SOUND_VOLUME }
+                        );
                     }
                     playerBox.owner.takeDamage(enemy.damage);
                 }
@@ -952,10 +1006,13 @@ export default class MainGame extends Phaser.Scene {
     // Da una moneda base; Suerte tiene una probabilidad del 50 % de duplicar esa recompensa.
     rewardEnemy() {
         const coinsEarned = this.player.lucky && Math.random() < LUCKY_DOUBLE_COIN_CHANCE
-            ? COINS_PER_ENEMY * 2
+            ? COINS_PER_ENEMY * LUCKY_COIN_MULTIPLIER
             : COINS_PER_ENEMY;
         this.player.gold += coinsEarned;
-        this.sound.play(`goldPickup${Phaser.Math.Between(1, 3)}`, { volume: 0.4 });
+        this.sound.play(
+            `goldPickup${Phaser.Math.Between(1, 3)}`,
+            { volume: GOLD_SOUND_VOLUME }
+        );
         this.hud.showGoldReward(coinsEarned);
     }
 
@@ -997,30 +1054,11 @@ export default class MainGame extends Phaser.Scene {
      * @param {number} y - Coordenada y para la creación del arma
      */
     createRandomWeapon(x, y) {
-        const number = Phaser.Math.Between(1, 6);
-        let weapon;
-        switch (number) {
-            case 1:
-                weapon = new CommandUSB(this, x, y);
-                break;
-            case 2:
-                weapon = new PortablePrinter(this, x, y);
-                break;
-            case 3:
-                weapon = new Router(this, x, y);
-                break;
-            case 4:
-                weapon = new MechanicalKeyboard(this, x, y);
-                break;
-            case 5:
-                weapon = new CPU(this, x, y);
-                break;
-            default:
-                weapon = new HDMICable(this, x, y);
-                break;
-        }
+        const weaponIndex = Phaser.Math.Between(0, RANDOM_WEAPON_TYPES.length - 1);
+        const RandomWeapon = RANDOM_WEAPON_TYPES[weaponIndex];
+        const weapon = new RandomWeapon(this, x, y);
         this.weapons.push(weapon);
-        weapon.setDepth(4);
+        weapon.setDepth(WEAPON_DEPTH);
         
         // Activamos las colisiones con los enemigos como hacemos en el método spawnEnemy
         for (const enemy of this.enemies) {
@@ -1130,10 +1168,13 @@ export default class MainGame extends Phaser.Scene {
         // Es una grieta de entrada: no se puede usar para salir
         const entrance = new Portal(this, spot.x, spot.y, () => {});
         entrance.used = true;
-        entrance.setDepth(2.5);
+        entrance.setDepth(PORTAL_DEPTH);
 
         entrance.once('animationcomplete-portal_open', () => {
-            this.sound.play(`portalEnter${Phaser.Math.Between(1, 3)}`, { volume: 0.35 });
+            this.sound.play(
+                `portalEnter${Phaser.Math.Between(1, 3)}`,
+                { volume: PORTAL_SOUND_VOLUME }
+            );
             this.player.setVisible(true);
             this.player.unblockMovement();
             if (this.player.weapon) {
@@ -1144,8 +1185,8 @@ export default class MainGame extends Phaser.Scene {
             this.tweens.add({
                 targets: entrance,
                 alpha: 0,
-                delay: 1200,
-                duration: 600,
+                delay: PORTAL_FADE_DELAY_MS,
+                duration: PORTAL_FADE_DURATION_MS,
                 onComplete: () => entrance.destroy()
             });
         });
@@ -1173,20 +1214,20 @@ export default class MainGame extends Phaser.Scene {
 
         this.portal = new Portal(this, position.x, position.y, onEnter);
         // Encima del suelo y de la sala, pero por debajo del jugador
-        this.portal.setDepth(2.5);
+        this.portal.setDepth(PORTAL_DEPTH);
     }
 
     // Busca dónde poner el portal: el centro de la sala si está libre; si no, donde está el jugador
     findPortalPosition(room) {
         const x = room.bounds.centerX;
-        const y = room.bounds.centerY + 48; // y son los pies: así la grieta queda centrada en la sala
+        const y = room.bounds.centerY + PORTAL_POSITION_Y_OFFSET; // y son los pies: así la grieta queda centrada en la sala
 
         // Se comprueba el centro de la grieta y sus pies en las capas que chocan
         const layers = [room.walls, room.decor];
         let blocked = false;
         for (const layer of layers) {
-            const feetTile = layer.getTileAtWorldXY(x, y - 8);
-            const centerTile = layer.getTileAtWorldXY(x, y - 48);
+            const feetTile = layer.getTileAtWorldXY(x, y - PORTAL_FEET_OFFSET_Y);
+            const centerTile = layer.getTileAtWorldXY(x, y - PORTAL_CENTER_OFFSET_Y);
             if ((feetTile && feetTile.collides) || (centerTile && centerTile.collides)) {
                 blocked = true;
             }
@@ -1319,20 +1360,20 @@ export default class MainGame extends Phaser.Scene {
         }
 
         const font = getComputedStyle(document.documentElement).getPropertyValue('--font-term').trim();
-        const banner = this.add.text(this.scale.width / 2, 70, text, {
+        const banner = this.add.text(this.scale.width / 2, LEVEL_BANNER_Y, text, {
             fontFamily: font || 'monospace',
             fontSize: '20px',
             color: '#5dff3a',
             stroke: '#17121b',
             strokeThickness: 4
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(1000);
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(UI_DEPTH);
 
         // Se queda un momento y desaparece poco a poco
         this.tweens.add({
             targets: banner,
             alpha: 0,
-            delay: 1800,
-            duration: 700,
+            delay: LEVEL_BANNER_DELAY_MS,
+            duration: LEVEL_BANNER_DURATION_MS,
             onComplete: () => banner.destroy()
         });
     }
@@ -1342,12 +1383,12 @@ export default class MainGame extends Phaser.Scene {
             x = 0,
             y = 0,
             colors = [0xff2d95, 0x00e5ff, 0x5dff3a],
-            bandCount = 4,
-            duration = 100,
-            interval = 35,
-            overlayAlpha = 0.1,
-            bandAlpha = 0.35,
-            depth = 900
+            bandCount = DEFAULT_GLITCH_BAND_COUNT,
+            duration = DEFAULT_GLITCH_DURATION_MS,
+            interval = DEFAULT_GLITCH_INTERVAL_MS,
+            overlayAlpha = DEFAULT_GLITCH_OVERLAY_ALPHA,
+            bandAlpha = DEFAULT_GLITCH_BAND_ALPHA,
+            depth = DEFAULT_GLITCH_DEPTH
         } = options;
 
         const width = options.width === undefined ? this.scale.width : options.width;
@@ -1376,7 +1417,7 @@ export default class MainGame extends Phaser.Scene {
 
         this.glitchObjects = [overlay, ...bands];
 
-        const totalSteps = Math.max(1, Math.ceil(duration / interval));
+        const totalSteps = Math.max(GLITCH_MIN_TOTAL_STEPS, Math.ceil(duration / interval));
         let step = 0;
 
         this.glitchEvent = this.time.addEvent({
@@ -1384,21 +1425,33 @@ export default class MainGame extends Phaser.Scene {
             repeat: totalSteps - 1,
             callback: () => {
                 step++;
-                overlay.setAlpha(step % 2 === 0 ? overlayAlpha * 0.3 : overlayAlpha);
+                overlay.setAlpha(step % 2 === 0 ? overlayAlpha * GLITCH_OVERLAY_FLICKER_ALPHA : overlayAlpha);
 
                 bands.forEach((band) => {
                     const bandWidth = Phaser.Math.Between(
-                        Math.max(1, Math.ceil(width * 0.25)),
-                        Math.max(1, Math.floor(width))
+                        Math.max(
+                            GLITCH_MIN_VISIBLE_BAND_SIZE,
+                            Math.ceil(width * GLITCH_MIN_BAND_WIDTH_RATIO)
+                        ),
+                        Math.max(GLITCH_MIN_VISIBLE_BAND_SIZE, Math.floor(width))
                     );
-                    const bandHeight = Math.min(height, Phaser.Math.Between(2, 12));
+                    const bandHeight = Math.min(
+                        height,
+                        Phaser.Math.Between(2, 12)
+                    );
                     const color = colors[Phaser.Math.Between(0, colors.length - 1)];
 
                     band
                         .setFillStyle(color, bandAlpha)
                         .setPosition(
-                            x + Phaser.Math.Between(0, Math.max(0, width - bandWidth)),
-                            y + Phaser.Math.Between(0, Math.max(0, height - bandHeight))
+                            x + Phaser.Math.Between(
+                                0,
+                                Math.max(0, width - bandWidth)
+                            ),
+                            y + Phaser.Math.Between(
+                                0,
+                                Math.max(0, height - bandHeight)
+                            )
                         )
                         .setSize(bandWidth, bandHeight);
                 });

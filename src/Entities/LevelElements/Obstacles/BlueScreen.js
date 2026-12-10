@@ -1,6 +1,9 @@
 import Trap from '../Trap.js';
 
-const IMMOBILIZATION_DURATION = 1;
+const MILLISECONDS_PER_SECOND = 1000;
+const IMMOBILIZATION_DURATION_SECONDS = 1;
+const REENTRY_DELAY_MS = MILLISECONDS_PER_SECOND;
+const ERROR_SOUND_VOLUME = 0.4;
 
 /**
  * Briefly immobilizes the player when triggered.
@@ -16,7 +19,7 @@ export default class BlueScreen extends Trap {
      */
     constructor(scene, x, y, width, height) {
         super(scene, x, y, width, height);
-        this.immobilizationDuration = IMMOBILIZATION_DURATION;
+        this.immobilizationDuration = IMMOBILIZATION_DURATION_SECONDS;
         this.isOn = false;
     }
 
@@ -27,14 +30,17 @@ export default class BlueScreen extends Trap {
 
         if (!this.touched) {
             super.onOverlap();
-            this.scene.sound.play('uiError', { volume: 0.4 });
+            this.scene.sound.play('uiError', { volume: ERROR_SOUND_VOLUME });
             e.blockMovement();
-            this.scene.time.delayedCall(this.immobilizationDuration * 1000, () => {
-                e.unblockMovement();
-                this.scene.time.delayedCall(1000, () => {
-                    this.touched = false;
-                });
-            });
+            this.scene.time.delayedCall(
+                this.immobilizationDuration * MILLISECONDS_PER_SECOND,
+                () => {
+                    e.unblockMovement();
+                    this.scene.time.delayedCall(REENTRY_DELAY_MS, () => {
+                        this.touched = false;
+                    });
+                }
+            );
         }
     }
 }

@@ -7,6 +7,9 @@ const MAX_HEALTH = 100,
     FRAME = 0,
     RANGE = 30,
     ATTACK_SPEED = 1.5;
+const WALK_BLIP_VOLUME = 0.2;
+const DEATH_BLIP_VOLUME = 0.4;
+const BITE_SOUND_VOLUME = 0.4;
 
 export default class Bug extends Enemy {
     /**
@@ -22,16 +25,21 @@ export default class Bug extends Enemy {
 
         // Reproducimos un blip al moverse y cuando muere
         const playBlip = (volume) => {
-            this.scene.sound.play(`bugBlip${Phaser.Math.Between(1, 3)}`, { volume });
+            this.scene.sound.play(
+                `bugBlip${Phaser.Math.Between(1, 3)}`,
+                { volume }
+            );
         };
         this.on('animationstart', (anim) => {
-            if (anim.key === 'bug_walk') playBlip(0.2);
-            else if (anim.key === 'bug_death') playBlip(0.4);
+            if (anim.key === 'bug_walk') playBlip(WALK_BLIP_VOLUME);
+            else if (anim.key === 'bug_death') playBlip(DEATH_BLIP_VOLUME);
             // Mordisco en cada ataque
-            else if (anim.key === 'bug_attack') this.scene.sound.play('bugBite', { volume: 0.4 });
+            else if (anim.key === 'bug_attack') {
+                this.scene.sound.play('bugBite', { volume: BITE_SOUND_VOLUME });
+            }
         });
         this.on('animationrepeat', (anim) => {
-            if (anim.key === 'bug_walk') playBlip(0.2);
+            if (anim.key === 'bug_walk') playBlip(WALK_BLIP_VOLUME);
         });
     }
 

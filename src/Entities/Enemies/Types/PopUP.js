@@ -8,6 +8,9 @@ const MAX_HEALTH = 100,
     ATTACK_SPEED = 1,
     DETECTION_RANGE = 300,
     EXPLOSION_RANGE = 100;
+const APPEAR_SOUND_VOLUME = 0.35;
+const ATTACK_SOUND_VOLUME = 0.35;
+const EXPLOSION_SOUND_VOLUME = 0.5;
 
 /**
  * Clase que representa al enemigo Pop-up y que hereda de Enemy
@@ -39,15 +42,15 @@ export default class Popup extends Enemy {
         // Reproducimos el sonido de ventana al aparecer
         this.on('animationstart', (anim) => {
             if (anim.key === 'pop-up_appear') {
-                this.scene.sound.play('uiOpen', { volume: 0.35 });
+                this.scene.sound.play('uiOpen', { volume: APPEAR_SOUND_VOLUME });
             }
             // Pitido de error al prepararse para explotar
             else if (anim.key === 'pop-up_attack') {
-                this.scene.sound.play('popupAttack', { volume: 0.35 });
+                this.scene.sound.play('popupAttack', { volume: ATTACK_SOUND_VOLUME });
             }
             // Estallido al explotar
             else if (anim.key === 'pop-up_explode') {
-                this.scene.sound.play('popupExplode', { volume: 0.5 });
+                this.scene.sound.play('popupExplode', { volume: EXPLOSION_SOUND_VOLUME });
             }
         });
 

@@ -7,6 +7,9 @@ const IMPACT_SOUND_BY_WEAPON = {
     CPU: { key: 'weaponImpactMetal', volume: 0.6 },
     HDMICable: { key: 'weaponImpactGeneric', volume: 0.45 }
 };
+const KEYBOARD_SOUND_VOLUME = 0.55;
+const CPU_SOUND_VOLUME = 0.5;
+const CABLE_SOUND_VOLUME = 0.4;
 
 /**
  * Clase que extiende la clase arma adaptada para armas de corto alcance
@@ -109,20 +112,20 @@ export default class ShortRangeWeapon extends Weapon {
             // Ráfaga de teclas (clac-clac-clac), más fuerte que un solo clic
             this.scene.sound.play(
                 `keyboardClack${Phaser.Math.Between(1, 3)}`,
-                { volume: 0.55 }
+                { volume: KEYBOARD_SOUND_VOLUME }
             );
         }
         else if (this.imgKey === 'CPU') {
             // Golpe pesado: barrido con zumbido eléctrico
             this.scene.sound.play(
                 `cpuSwing${Phaser.Math.Between(1, 2)}`,
-                { volume: 0.5 }
+                { volume: CPU_SOUND_VOLUME }
             );
         }
         else if (this.imgKey === 'HDMICable') {
             this.scene.sound.play(
                 `weaponCableSlice${Phaser.Math.Between(1, 2)}`,
-                { volume: 0.4 }
+                { volume: CABLE_SOUND_VOLUME }
             );
         }
     }

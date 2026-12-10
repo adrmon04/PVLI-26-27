@@ -8,6 +8,8 @@ const MAX_HEALTH = 100,
     RANGE = 30,
     DETECTION_RANGE = 150,
     ATTACK_SPEED = 1.25;
+const EXPLOSION_SOUND_VOLUME = 0.45;
+const APPEAR_SOUND_VOLUME = 0.4;
 
 export default class Trojan extends Enemy {
     /**
@@ -29,12 +31,12 @@ export default class Trojan extends Enemy {
             if (anim.key === 'trojan_attack') {
                 this.scene.sound.play(
                     `trojanExplosion${Phaser.Math.Between(0, 2)}`,
-                    { volume: 0.45 }
+                    { volume: EXPLOSION_SOUND_VOLUME }
                 );
             }
             // Barrido digital al salir de su escondite
             else if (anim.key === 'trojan_appear') {
-                this.scene.sound.play('trojanAppear', { volume: 0.4 });
+                this.scene.sound.play('trojanAppear', { volume: APPEAR_SOUND_VOLUME });
             }
         });
 

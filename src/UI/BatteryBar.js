@@ -3,10 +3,40 @@
  * Cada barra = 1/bars de la vida máxima.
  * Al recibir daño se lanza una animación de glitch.
  */
+const DEFAULT_BAR_COUNT = 10;
+const DEFAULT_UI_DEPTH = 1000;
+const DEFAULT_ALPHA = 0.9;
+const DEFAULT_LOW_BAR_THRESHOLD = 3;
+const BAR_X_INSET = 6;
+const BAR_X_SPACING = 9;
+const BAR_Y_OFFSET = 6;
+const SLICE_WIDTH = 104;
+const SLICE_HEIGHT = 2;
+const MIN_HEALTH_RATIO = 0;
+const MAX_HEALTH_RATIO = 1;
+const FULL_BAR_ALPHA = 1;
+const PARTIAL_BAR_ALPHA = 0.45;
+const BAR_ROUNDING_EPSILON = 1e-6;
+const GLITCH_STEP_COUNT = 9;
+const GLITCH_STEP_DELAY_MS = 40;
+const GLITCH_SLICE_VISIBLE_CHANCE = 0.7;
+const GLITCH_BAR_FLICKER_CHANCE = 0.3;
+const GLITCH_GHOST_OFFSET = 2;
+const RED_HEALTH_FRAME = 1;
+const NORMAL_HEALTH_FRAME = 0;
+const GLITCH_FRAME_ALTERNATION = 2;
+const GLITCH_RED_TINT = 0xff6a4d;
+const GLITCH_WHITE_TINT = 0xffffff;
+
 export default class BatteryBar {
 
     // Inicializa los datos de la instancia.
-    constructor(scene, x, y, { bars = 10, depth = 1000, alpha = 0.9, lowBars = 3 } = {}) {
+    constructor(scene, x, y, {
+        bars = DEFAULT_BAR_COUNT,
+        depth = DEFAULT_UI_DEPTH,
+        alpha = DEFAULT_ALPHA,
+        lowBars = DEFAULT_LOW_BAR_THRESHOLD
+    } = {}) {
         this.scene = scene;
         this.x = x;                  // posición de la pila en pantalla
         this.y = y;
@@ -29,24 +59,26 @@ export default class BatteryBar {
 
         // Las barras, una junto a otra, dentro de la carcasa
         this.barSprites = Array.from({ length: bars }, (_, i) =>
-            fix(scene.add.image(this.barX(i), y + 6, 'hudPilaBarra', 0)).setAlpha(alpha).setDepth(depth + 1));
+            fix(scene.add.image(this.barX(i), y + BAR_Y_OFFSET, 'hudPilaBarra', NORMAL_HEALTH_FRAME))
+                .setAlpha(alpha).setDepth(depth + 1));
 
         // Franja clara que salta de sitio durante el glitch
-        this.slice = fix(scene.add.rectangle(x, y, 104, 2, 0xd6dbe6)).setDepth(depth + 2).setVisible(false);
+        this.slice = fix(scene.add.rectangle(x, y, SLICE_WIDTH, SLICE_HEIGHT, 0xd6dbe6))
+            .setDepth(depth + 2).setVisible(false);
 
         this.alpha = alpha;
         this.applyBars();            // dibuja el estado inicial
     }
 
     // Posición X de la barra i (6 px de margen, 9 px por barra)
-    barX(i) { return this.x + 6 + i * 9; }
+    barX(i) { return this.x + BAR_X_INSET + i * BAR_X_SPACING; }
 
     /** Llamar cada frame (desde HUD.update) */
 
     // Actualiza la escena en cada frame.
     update(player) {
         // Porcentaje de vida entre 0 y 1
-        this.pct = Phaser.Math.Clamp(player.health / player.maxHealth, 0, 1);
+        this.pct = Phaser.Math.Clamp(player.health / player.maxHealth, MIN_HEALTH_RATIO, MAX_HEALTH_RATIO);
 
         // Si la vida ha bajado respecto al frame anterior: golpe -> glitch
         if (this.lastHealth !== null && player.health < this.lastHealth) this.glitch();
@@ -61,12 +93,13 @@ export default class BatteryBar {
     // Gestiona applyBars.
     applyBars(flicker = 0) {
         const exact = this.pct * this.bars;            // barras exactas (p. ej. 5,5)
-        const lit = Math.ceil(exact - 1e-6);           // barras encendidas (redondeo arriba)
-        const frame = lit <= this.lowBars ? 1 : 0;     // rojo si queda poca vida, si no verde
+        const lit = Math.ceil(exact - BAR_ROUNDING_EPSILON); // barras encendidas (redondeo arriba)
+        const frame = lit <= this.lowBars ? RED_HEALTH_FRAME : NORMAL_HEALTH_FRAME;
         this.barSprites.forEach((b, i) => {
             const on = i < lit && Math.random() >= flicker;           // visible o no
-            const partial = i === lit - 1 ? exact - i : 1;            // fracción de la última barra
-            b.setVisible(on).setFrame(frame).setAlpha(this.alpha * Phaser.Math.Linear(0.45, 1, partial));
+            const partial = i === lit - 1 ? exact - i : MAX_HEALTH_RATIO;
+            b.setVisible(on).setFrame(frame)
+                .setAlpha(this.alpha * Phaser.Math.Linear(PARTIAL_BAR_ALPHA, FULL_BAR_ALPHA, partial));
         });
     }
 
@@ -76,26 +109,42 @@ export default class BatteryBar {
     glitch() {
         if (this.glitchEvent) this.glitchEvent.remove(false);   // reinicia si ya había uno
         this.glitching = true;
-        const steps = 9;
+        const steps = GLITCH_STEP_COUNT;
         let n = 0;
         this.glitchEvent = this.scene.time.addEvent({
-            delay: 40,
+            delay: GLITCH_STEP_DELAY_MS,
             repeat: steps - 1,
             callback: () => {
                 n++;
                 if (n >= steps) return this.endGlitch();        // último paso: limpiar
-                const j = () => Phaser.Math.Between(-3, 3);     // desplazamiento aleatorio
+                const j = () => Phaser.Math.Between(-3, 3);
                 const { x, y } = this;
                 // Carcasa: tiembla y alterna rojo / blanco
-                this.shell.setPosition(x + j(), y + Phaser.Math.Between(-1, 1)).setTint(n % 2 ? 0xff6a4d : 0xffffff);
+                this.shell.setPosition(
+                    x + j(),
+                    y + Phaser.Math.Between(-1, 1)
+                ).setTint(n % GLITCH_FRAME_ALTERNATION ? GLITCH_RED_TINT : GLITCH_WHITE_TINT);
                 // Fantasmas cian (izquierda) y magenta (derecha): separación RGB
-                this.ghostCyan.setVisible(true).setPosition(x - 2 + j(), y + Phaser.Math.Between(-1, 1));
-                this.ghostMagenta.setVisible(true).setPosition(x + 2 + j(), y + Phaser.Math.Between(-1, 1));
+                this.ghostCyan.setVisible(true).setPosition(
+                    x - GLITCH_GHOST_OFFSET + j(),
+                    y + Phaser.Math.Between(-1, 1)
+                );
+                this.ghostMagenta.setVisible(true).setPosition(
+                    x + GLITCH_GHOST_OFFSET + j(),
+                    y + Phaser.Math.Between(-1, 1)
+                );
                 // Franja en una altura aleatoria (a veces oculta)
-                this.slice.setVisible(Math.random() < 0.7).setPosition(x + j(), y + Phaser.Math.Between(2, 28));
+                this.slice.setVisible(Math.random() < GLITCH_SLICE_VISIBLE_CHANCE).setPosition(
+                    x + j(),
+                    y + Phaser.Math.Between(2, 28)
+                );
                 // Barras: algunas se apagan al azar y se mueven 1 px arriba o abajo
-                this.applyBars(0.3);
-                this.barSprites.forEach((b) => b.setPosition(b.x, this.y + 6 + Phaser.Math.Between(-1, 1)));
+                this.applyBars(GLITCH_BAR_FLICKER_CHANCE);
+                this.barSprites.forEach((b) => b.setPosition(
+                    b.x,
+                    this.y + BAR_Y_OFFSET +
+                        Phaser.Math.Between(-1, 1)
+                ));
             }
         });
     }
@@ -109,7 +158,7 @@ export default class BatteryBar {
         this.ghostCyan.setVisible(false);
         this.ghostMagenta.setVisible(false);
         this.slice.setVisible(false);
-        this.barSprites.forEach((b, i) => b.setPosition(this.barX(i), this.y + 6));
+        this.barSprites.forEach((b, i) => b.setPosition(this.barX(i), this.y + BAR_Y_OFFSET));
         this.applyBars();                                       // barras según la vida real
     }
 

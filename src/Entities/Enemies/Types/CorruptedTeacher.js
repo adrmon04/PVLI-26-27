@@ -7,6 +7,8 @@ const MAX_HEALTH = 300,
     FRAME = 0,
     RANGE = 30,
     ATTACK_SPEED = 1;
+const IMPACT_SOUND_VOLUME = 0.4;
+const SHUTDOWN_SOUND_VOLUME = 0.4;
 
 /**
  * Clase que representa al profesor corrupto
@@ -34,11 +36,11 @@ export default class CorruptedTeacher extends Enemy {
             if (anim.key.startsWith('corruptedTeacher_attack_')) {
                 this.scene.sound.play(
                     `corruptedTeacherImpact${Phaser.Math.Between(0, 4)}`,
-                    { volume: 0.4 }
+                    { volume: IMPACT_SOUND_VOLUME }
                 );
             }
             else if (anim.key.startsWith('corruptedTeacher_death_')) {
-                this.scene.sound.play('corruptedTeacherShutdown', { volume: 0.4 });
+                this.scene.sound.play('corruptedTeacherShutdown', { volume: SHUTDOWN_SOUND_VOLUME });
             }
         });
     }

@@ -15,6 +15,16 @@ const HURTBOX_HEIGHT = 50;
 const LOW_HEALTH_RATIO = 0.3;
 
 const WEAPON_SLOT_COUNT = 2;
+const ACTIVE_SLOT_INDEX = 0;
+const LAST_WEAPON_SLOT_INDEX = WEAPON_SLOT_COUNT - 1;
+const DAMAGE_SOUND_VOLUME = 0.4;
+const DEATH_SOUND_VOLUME = 0.5;
+const WEAPON_SWITCH_SOUND_VOLUME = 0.35;
+const LOW_HEALTH_SOUND_VOLUME = 0.35;
+const FOOTSTEP_SOUND_VOLUME = 0.12;
+const HAND_OFFSET_X = 1;
+const HAND_OFFSET_Y = 15;
+const FOOTSTEP_INTERVAL_MS = 320;
 
 /**
  * Clase que representa al jugador
@@ -43,7 +53,7 @@ export default class Player extends Entity {
 
         // Dos ranuras de arma, cada una puede tener cualquier arma. Solo ataca la activa
         this.weapons = Array(WEAPON_SLOT_COUNT).fill(null);
-        this.activeSlot = 0;
+        this.activeSlot = ACTIVE_SLOT_INDEX;
         this.gold = 0;
         this.shopDiscount = 0;
         this.lucky = false;
@@ -72,7 +82,10 @@ export default class Player extends Entity {
 
         // Si el jugador sobrevive al daño recibido, reproduce un sonido de recibir daño
         if (survives) {
-            this.scene.sound.play(`damageHit${Phaser.Math.Between(1, 3)}`, { volume: 0.4 });
+            this.scene.sound.play(
+                `damageHit${Phaser.Math.Between(1, 3)}`,
+                { volume: DAMAGE_SOUND_VOLUME }
+            );
         }
 
         return survives;
@@ -83,7 +96,10 @@ export default class Player extends Entity {
         if (this.isDead) return;
 
         // Reproducimos el sonido de muerte antes de marcarle como muerto
-        this.scene.sound.play(`humanDeath${Phaser.Math.Between(1, 3)}`, { volume: 0.5 });
+        this.scene.sound.play(
+            `humanDeath${Phaser.Math.Between(1, 3)}`,
+            { volume: DEATH_SOUND_VOLUME }
+        );
         super.die();
     }
 
@@ -99,10 +115,13 @@ export default class Player extends Entity {
 
     // Cambia a la otra ranura, si tiene arma
     switchWeapon() {
-        const other = 1 - this.activeSlot;
+        const other = LAST_WEAPON_SLOT_INDEX - this.activeSlot;
         if (!this.weapons[other]) return;
 
-        this.scene.sound.play(`weaponSwitch${Phaser.Math.Between(1, 7)}`, { volume: 0.35 });
+        this.scene.sound.play(
+            `weaponSwitch${Phaser.Math.Between(1, 7)}`,
+            { volume: WEAPON_SWITCH_SOUND_VOLUME }
+        );
         this.holsterWeapon();
         this.activeSlot = other;
         this.weapon.setVisible(true);
@@ -169,7 +188,10 @@ export default class Player extends Entity {
             const side = this.weapon.getPointerWorld().x < this.x ? -1 : 1;
 
             // Redondeamos para que el pixel art no se deforme con posiciones decimales
-            this.weapon.setPosition(Math.round(this.x + 1 + handX * side), Math.round(this.y + 15 + handY));
+            this.weapon.setPosition(
+                Math.round(this.x + HAND_OFFSET_X + handX * side),
+                Math.round(this.y + HAND_OFFSET_Y + handY)
+            );
 
             // Una vez colocada, la giramos hacia el ratón
             this.weapon.aimAtPointer();
@@ -183,7 +205,7 @@ export default class Player extends Entity {
 
         const isLowHealth = this.health <= this.maxHealth * LOW_HEALTH_RATIO;
         if (isLowHealth && !this.lowHealthWarningPlayed) {
-            this.scene.sound.play('lowHealthWarning', { volume: 0.35 });
+            this.scene.sound.play('lowHealthWarning', { volume: LOW_HEALTH_SOUND_VOLUME });
             this.lowHealthWarningPlayed = true;
         }
         else if (!isLowHealth) {
@@ -207,8 +229,8 @@ export default class Player extends Entity {
             this.footstepTimer -= dt;
             if (this.footstepTimer <= 0) {
                 const footstepKey = `footstep0${Phaser.Math.Between(0, 9)}`;
-                this.scene.sound.play(footstepKey, { volume: 0.12 });
-                this.footstepTimer = 320;
+                this.scene.sound.play(footstepKey, { volume: FOOTSTEP_SOUND_VOLUME });
+                this.footstepTimer = FOOTSTEP_INTERVAL_MS;
             }
         }
         else {

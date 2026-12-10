@@ -1,6 +1,7 @@
 import Room from './Room.js';
 import Bridge from './Bridge.js';
 import LevelGenerator from './LevelGenerator.js';
+import { TILE_SIZE } from '../Entities/Entity.js';
 
 /**
  * Level: el nivel completo. Genera la matriz con LevelGenerator y, a partir de ella,
@@ -34,8 +35,15 @@ import LevelGenerator from './LevelGenerator.js';
  * @property {Phaser.Geom.Rectangle} bounds - Rectángulo que ocupa todo el nivel
  */
 
-const TILE = 32;
-const SLOT = 992;   // Sala (800 px) + hueco hasta la siguiente (192 px)
+const ROOM_GRID_SPACING = 2;
+const BRIDGE_CELL = 2;
+const ROOM_SLOT_SIZE = 992;   // Sala (800 px) + hueco hasta la siguiente (192 px)
+const HORIZONTAL_BRIDGE_ROW_OFFSET = 8;
+const VERTICAL_BRIDGE_COLUMN_OFFSET = 9;
+const VERTICAL_BRIDGE_WALL_OFFSET = 2;
+const PROJECTILE_BLOCK_CHECK_STEP = 4;
+const MIN_PROJECTILE_BLOCK_CHECK_STEPS = 1;
+const ROOM_START_INDEX = 0;
 
 // Salas disponibles de cada tipo. Si un tipo está vacío se usa una de combate
 const CATALOG = {
@@ -110,8 +118,8 @@ export default class Level {
             }
 
             // Cada sala ocupa una ranura (SLOT). Las salas están en las casillas pares, por eso se divide entre 2
-            const x = (data.col - minCol) / 2 * SLOT;
-            const y = (data.row - minRow) / 2 * SLOT;
+            const x = (data.col - minCol) / ROOM_GRID_SPACING * ROOM_SLOT_SIZE;
+            const y = (data.row - minRow) / ROOM_GRID_SPACING * ROOM_SLOT_SIZE;
 
             const room = new Room(scene, name, x, y);
             room.type = data.type;
@@ -125,7 +133,7 @@ export default class Level {
 
         for (let row = 0; row < matriz.length; row++) {
             for (let col = 0; col < matriz[row].length; col++) {
-                if (matriz[row][col] !== 2) {
+                if (matriz[row][col] !== BRIDGE_CELL) {
                     continue;
                 }
 
@@ -138,14 +146,24 @@ export default class Level {
                     a = roomAt.get(id(row, col - 1));
                     b = roomAt.get(id(row, col + 1));
                     // Empieza encima del muro derecho de a, a la altura de las filas 8-16
-                    bridge = new Bridge(scene, 'H', a.bounds.right - TILE, a.bounds.y + 8 * TILE);
+                    bridge = new Bridge(
+                        scene,
+                        'H',
+                        a.bounds.right - TILE_SIZE,
+                        a.bounds.y + HORIZONTAL_BRIDGE_ROW_OFFSET * TILE_SIZE
+                    );
                 }
                 else {
                     // Fila impar: puente vertical entre la sala de arriba y la de abajo
                     a = roomAt.get(id(row - 1, col));
                     b = roomAt.get(id(row + 1, col));
                     // Empieza encima del muro de abajo de a, en las columnas 9-15
-                    bridge = new Bridge(scene, 'V', a.bounds.x + 9 * TILE, a.bounds.bottom - 2 * TILE);
+                    bridge = new Bridge(
+                        scene,
+                        'V',
+                        a.bounds.x + VERTICAL_BRIDGE_COLUMN_OFFSET * TILE_SIZE,
+                        a.bounds.bottom - VERTICAL_BRIDGE_WALL_OFFSET * TILE_SIZE
+                    );
                 }
 
                 // Se quita el muro de las dos salas que queda debajo del puente
@@ -184,7 +202,7 @@ export default class Level {
         }
 
         // 8) Límites del nivel: el rectángulo que contiene todas las salas y puentes
-        this.bounds = Phaser.Geom.Rectangle.Clone(this.rooms[0].bounds);
+        this.bounds = Phaser.Geom.Rectangle.Clone(this.rooms[ROOM_START_INDEX].bounds);
         for (const part of [...this.rooms, ...this.bridges]) {
             this.bounds = Phaser.Geom.Rectangle.Union(this.bounds, part.bounds);
         }
@@ -193,7 +211,7 @@ export default class Level {
 
     // Monta el nivel del jefe final: solo su sala, en (0, 0)
     createBossLevel(scene) {
-        const room = new Room(scene, CATALOG.boss[0], 0, 0);
+        const room = new Room(scene, CATALOG.boss[ROOM_START_INDEX], 0, 0);
         room.type = 'boss';
 
         this.rooms = [room];
@@ -221,9 +239,9 @@ export default class Level {
     // Se comprueba la línea desde los pies de quien dispara (que nunca están dentro de un muro)
     // hasta donde nace el proyectil, mirando un punto cada pocos píxeles
     isBlockedBetween(fromX, fromY, toX, toY) {
-        const STEP = 4;
+        const STEP = PROJECTILE_BLOCK_CHECK_STEP;
         const distance = Phaser.Math.Distance.Between(fromX, fromY, toX, toY);
-        const steps = Math.max(1, Math.ceil(distance / STEP));
+        const steps = Math.max(MIN_PROJECTILE_BLOCK_CHECK_STEPS, Math.ceil(distance / STEP));
 
         // Capas que paran los proyectiles: las mismas que usan Room.addProjectiles y Bridge.addProjectiles
         const layers = [];
