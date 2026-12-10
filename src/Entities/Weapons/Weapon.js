@@ -35,7 +35,8 @@ export const WEAPON_SPRITES = {
 
 const ATTACK_SPEED_UPGRADE = 1.2;
 const DAMAGE_UPGRADE = 1.25;
-const ATTACK_INTERVAL_BASE_MS = 700;
+// Milisegundos en un segundo: attackSpeed son ataques por segundo
+const MS_PER_SECOND = 1000;
 const PICKUP_SOUND_VOLUME = 0.4;
 
 export default class Weapon extends Phaser.GameObjects.Sprite {
@@ -175,7 +176,7 @@ export default class Weapon extends Phaser.GameObjects.Sprite {
     // Indica si ha pasado el tiempo suficiente desde el último ataque
     canFire(t, player) {
         return this.attackSpeed > 0 &&
-            t - this.lastFireTime >= ATTACK_INTERVAL_BASE_MS / (this.attackSpeed * player.attackSpeed);
+            t - this.lastFireTime >= MS_PER_SECOND / (this.attackSpeed * player.attackSpeed);
     }
 
     // Indica si se está reproduciendo la animación de ataque
@@ -213,6 +214,8 @@ export default class Weapon extends Phaser.GameObjects.Sprite {
 
     // Suelta el arma en la posición en la que está y vuelve a su animación del suelo
     drop() {
+        // Si estaba a mitad de un golpe, lo cortamos para que no se quede flotando
+        this.cancelAttack();
         this.taken = false;
         this.setVisible(true); // Por si se suelta el arma que estaba guardada
         this.setRotation(0);
@@ -233,9 +236,15 @@ export default class Weapon extends Phaser.GameObjects.Sprite {
     }
 
     // Aplica las mejoras a las estadisticas del arma.
+    // Cada tier multiplica por lo mismo (antes se multiplicaba también por el tier y crecía demasiado)
     upgradeStats() {
-        this.attackSpeed *= ATTACK_SPEED_UPGRADE * this.tier;
-        this.damage *= DAMAGE_UPGRADE * this.tier;
+        this.attackSpeed *= ATTACK_SPEED_UPGRADE;
+        this.damage *= DAMAGE_UPGRADE;
+    }
+
+    // Corta un ataque a medias. Las armas a distancia no tienen nada que cortar;
+    // las de corto alcance lo sobrescriben
+    cancelAttack() {
     }
 
     getDamage() {

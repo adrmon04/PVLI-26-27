@@ -1,7 +1,7 @@
 import Upgrade from '../Entities/Upgrades/Upgrade.js';
 import { WEAPON_SCALE } from '../Entities/Weapons/Weapon.js';
 import Portal from '../World/Portal.js';
-import { createShopOffers } from './ShopCatalog.js';
+import { createShopOffers, getItemName } from './ShopCatalog.js';
 import HUD from '../UI/HUD.js';
 
 const MILLISECONDS_PER_SECOND = 1000;
@@ -17,6 +17,7 @@ const FOOTSTEP_SOUND_VOLUME = 0.12;
 const PORTAL_SOUND_VOLUME = 0.35;
 const PURCHASE_SOUND_VOLUME = 0.45;
 const HEALING_SOUND_VOLUME = 0.45;
+const PICKUP_SOUND_VOLUME = 0.4;
 const SHOP_MUSIC_VOLUME = 0.4;
 // Vendedor: el dibujo mide 210 px de alto (como los enemigos, en alta resolución)
 // y en la tienda se escala a 80 px, un poco más que el jugador
@@ -36,14 +37,23 @@ const VENDOR_TABLE_Y_OFFSET = 12;
 const ENTRY_PORTAL_SCALE = 0.75;
 const OFFER_WEAPON_SCALE = 0.15;
 const OFFER_UPGRADE_SCALE = 0.5;
-const FOUNTAIN_SCALE = 0.8;
 const OFFER_VISUAL_DEPTH_OFFSET = 1;
-const FOUNTAIN_COLLISION_RADIUS = 40;
 const PORTAL_LABEL_Y_OFFSET = 48;
-const FOUNTAIN_LABEL_Y_OFFSET = 54;
-const FOUNTAIN_LABEL_LETTER_SPACING = 2;
 const PORTAL_LABEL_FONT_SIZE = '9px';
-const FOUNTAIN_LABEL_FONT_SIZE = '11px';
+// Máquina de café (cura toda la vida una vez por visita). El dibujo mide 64x96 y se apoya por la base
+const COFFEE_SCALE = 0.9;
+const COFFEE_FRAME_RATE = 6;
+const COFFEE_LOOP_LAST_FRAME = 5;
+const COFFEE_EMPTY_FRAME = 6;
+// Parte de la máquina que no se puede atravesar (alrededor de su base)
+const COFFEE_SOLID_WIDTH = 48;
+const COFFEE_SOLID_HEIGHT = 24;
+const COFFEE_LABEL_GAP = 6;
+const COFFEE_LABEL_LETTER_SPACING = 2;
+const COFFEE_LABEL_FONT_SIZE = '11px';
+// Armas que el jugador suelta en la tienda al cambiarlas por otra
+const FLOOR_WEAPON_ZONE_SIZE = 48;
+const FLOOR_WEAPON_DROP_OFFSET_Y = 16;
 // Carta que describe la oferta o el portal en el que está el jugador.
 // Va arriba en el centro, en el mismo sitio y con un tamaño parecido a la vista previa
 // de las mejoras del nivel (UpgradePreview: 260x90 a 12 px del borde de arriba).
@@ -101,7 +111,8 @@ export default class ShopScene extends Phaser.Scene {
         this.player = this.mainGame.player;
         // Las ofertas se generan una sola vez por visita y se adaptan al inventario actual.
         this.offers = createShopOffers(this.player, this.mainGame.weapons);
-        this.fountainUsed = false;
+        this.coffeeUsed = false;
+        this.floorWeapons = [];
         this.avatarDirection = this.player.lastDirection || 'right';
         this.avatarFootstepTimer = 0;
         this.solidAreas = [];
@@ -122,9 +133,17 @@ export default class ShopScene extends Phaser.Scene {
         this.createVendorTable();
         this.createPortals();
         this.createOfferPads();
-        this.createFountain();
+        this.createCoffeeMachine();
         this.createAvatar();
         this.createInterface();
+
+        // Con el clic derecho se cambia de arma, igual que en la partida
+        this.input.mouse.disableContextMenu();
+        this.input.on('pointerdown', (pointer) => {
+            if (pointer.rightButtonDown()) {
+                this.player.switchWeapon();
+            }
+        });
 
         // Tab superpone la pausa a la tienda y deja la partida anfitriona intacta.
         const pauseOnTab = (event) => {
@@ -151,9 +170,9 @@ export default class ShopScene extends Phaser.Scene {
         // Registra los bucles ambientales y evita duplicarlos si la escena se vuelve a abrir.
         const animations = [
             {
-                key: 'shop_fountain_idle',
-                frames: this.anims.generateFrameNumbers('shop_fountain', { start: 0, end: 5 }),
-                frameRate: 7,
+                key: 'shop_coffee_idle',
+                frames: this.anims.generateFrameNumbers('shop_coffee', { start: 0, end: COFFEE_LOOP_LAST_FRAME }),
+                frameRate: COFFEE_FRAME_RATE,
                 repeat: -1
             },
             {
@@ -234,7 +253,7 @@ export default class ShopScene extends Phaser.Scene {
     }
 
     // Lee la capa de objetos "Tienda" de Sala_Tienda.json. Cada objeto es un rectángulo (trigger):
-    // Mesa, Oferta (3), PortalEntrada, PortalSalida y, si se quiere, Fuente.
+    // Mesa, Oferta (3), PortalEntrada, PortalSalida y Cafetera (la máquina de café que cura).
     // Llegada es un punto (donde aparece el jugador) y Vendedor otro (dónde se pone el vendedor)
     readShopObjects() {
         const layer = this.roomMap.getObjectLayer('Tienda');
@@ -261,8 +280,8 @@ export default class ShopScene extends Phaser.Scene {
             else if (object.type === 'Oferta') {
                 this.zones.offers.push(rect);
             }
-            else if (object.type === 'Fuente') {
-                this.zones.fountain = rect;
+            else if (object.type === 'Cafetera') {
+                this.zones.coffee = rect;
             }
             else if (object.type === 'PortalEntrada') {
                 this.zones.entry = rect;
@@ -393,33 +412,41 @@ export default class ShopScene extends Phaser.Scene {
         });
     }
 
-    createFountain() {
-        // La fuente va en el centro de su trigger; en medio hay un círculo que no se puede atravesar
-        // La fuente es opcional: solo existe si el mapa tiene un objeto Fuente
-        const zone = this.zones.fountain;
+    createCoffeeMachine() {
+        // La máquina se apoya en el borde de abajo de su trigger, centrada en horizontal.
+        // Es opcional: solo existe si el mapa tiene un objeto Cafetera
+        const zone = this.zones.coffee;
         if (!zone) {
-            this.fountain = null;
+            this.coffeeMachine = null;
             return;
         }
-        this.fountain = { x: zone.centerX, y: zone.centerY, zone: zone };
+        this.coffeeMachine = { x: zone.centerX, y: zone.centerY, zone: zone };
+
+        const baseX = zone.centerX;
+        const baseY = zone.y + zone.height / 2;
+
+        // Su base no se puede atravesar
         this.solidAreas.push({
-            type: 'circle',
-            x: this.fountain.x,
-            y: this.fountain.y,
-            radius: FOUNTAIN_COLLISION_RADIUS
+            type: 'rectangle',
+            x: baseX - COFFEE_SOLID_WIDTH / 2,
+            y: baseY - COFFEE_SOLID_HEIGHT,
+            width: COFFEE_SOLID_WIDTH,
+            height: COFFEE_SOLID_HEIGHT
         });
 
-        // La fuente empieza animada; al curar cambiará a su fotograma de fuente vacía.
-        this.fountainVisual = this.add.sprite(this.fountain.x, this.fountain.y, 'shop_fountain')
-            .setScale(FOUNTAIN_SCALE)
+        // Empieza animada (vapor y luces); al curar cambia a su fotograma de máquina vacía
+        this.coffeeVisual = this.add.sprite(baseX, baseY, 'shop_coffee', 0)
+            .setOrigin(0.5, 1)
+            .setScale(COFFEE_SCALE)
             .setDepth(SHOP_OBJECT_DEPTH)
-            .play('shop_fountain_idle');
+            .play('shop_coffee_idle');
 
-        this.add.text(this.fountain.x, this.fountain.y - FOUNTAIN_LABEL_Y_OFFSET, 'FUENTE', {
+        const labelY = baseY - this.coffeeVisual.displayHeight - COFFEE_LABEL_GAP;
+        this.add.text(baseX, labelY, 'CAFÉ', {
             fontFamily: this.fontTerm,
-            fontSize: FOUNTAIN_LABEL_FONT_SIZE,
+            fontSize: COFFEE_LABEL_FONT_SIZE,
             color: this.palette.cyan
-        }).setOrigin(0.5).setDepth(LABEL_DEPTH).setLetterSpacing(FOUNTAIN_LABEL_LETTER_SPACING);
+        }).setOrigin(0.5).setDepth(LABEL_DEPTH).setLetterSpacing(COFFEE_LABEL_LETTER_SPACING);
     }
 
     createAvatar() {
@@ -616,12 +643,16 @@ export default class ShopScene extends Phaser.Scene {
     }
 
     getNearbyTarget() {
-        // Las ofertas compradas desaparecen; fuente y portales siguen siendo objetivos interactivos.
+        // Las ofertas compradas desaparecen; la máquina de café y los portales siguen siendo objetivos interactivos.
         const candidates = this.shopItems
             .filter(item => !item.purchased)
             .map(item => ({ ...item, shopItem: item, type: 'offer' }));
-        if (this.fountain) {
-            candidates.push({ ...this.fountain, type: 'fountain' });
+        if (this.coffeeMachine) {
+            candidates.push({ ...this.coffeeMachine, type: 'coffee' });
+        }
+        // Armas que el jugador ha soltado en la tienda
+        for (const floorWeapon of this.floorWeapons) {
+            candidates.push({ ...floorWeapon, floorWeapon: floorWeapon, type: 'floorWeapon' });
         }
         candidates.push(this.entryPortal, this.exitPortal);
 
@@ -658,13 +689,13 @@ export default class ShopScene extends Phaser.Scene {
         let description = '';
         let footer = '';
 
-        if (target.type === 'fountain') {
-            // La carta dice si la fuente puede curar, ya se usó o el jugador está a tope
+        if (target.type === 'coffee') {
+            // La carta dice si la máquina puede curar, ya se usó o el jugador está a tope
             category = 'SERVICIO // RECUPERACIÓN';
-            title = 'FUENTE DE RECUPERACIÓN';
-            description = 'Recupera toda la vida una vez por visita.';
-            if (this.fountainUsed) {
-                footer = 'FUENTE AGOTADA EN ESTA VISITA';
+            title = 'MÁQUINA DE CAFÉ';
+            description = 'Un café bien cargado: recupera toda la vida una vez por visita.';
+            if (this.coffeeUsed) {
+                footer = 'SIN CAFÉ HASTA LA PRÓXIMA VISITA';
             }
             else if (this.player.health >= this.player.maxHealth) {
                 footer = 'VIDA AL MÁXIMO';
@@ -672,6 +703,14 @@ export default class ShopScene extends Phaser.Scene {
             else {
                 footer = 'PULSA E PARA RECUPERAR TODA LA VIDA';
             }
+        }
+        else if (target.type === 'floorWeapon') {
+            // Arma que el jugador soltó al cambiarla por otra
+            const weapon = target.floorWeapon.weapon;
+            category = `ARMA // TIER ${weapon.tier}`;
+            title = getItemName(weapon.imgKey);
+            description = 'La has dejado aquí al cambiarla por otra.';
+            footer = 'PULSA E PARA COGERLA';
         }
         else if (target.type === 'entry') {
             // El portal de entrada es solo por donde se llega: no lleva a ningún sitio
@@ -715,10 +754,15 @@ export default class ShopScene extends Phaser.Scene {
         return Math.max(0, Math.round(offer.price * (1 - this.player.shopDiscount)));
     }
 
-    // Centraliza la tecla E para fuente, portales y compras; cada caso termina aquí sin mezclar sus efectos.
+    // Centraliza la tecla E para la máquina de café, armas del suelo, portales y compras;
+    // cada caso termina aquí sin mezclar sus efectos.
     interactWith(target) {
-        if (target.type === 'fountain') {
-            this.useFountain();
+        if (target.type === 'coffee') {
+            this.useCoffeeMachine();
+            return;
+        }
+        if (target.type === 'floorWeapon') {
+            this.pickUpFloorWeapon(target.floorWeapon);
             return;
         }
         if (target.type === 'entry') {
@@ -794,22 +838,104 @@ export default class ShopScene extends Phaser.Scene {
             this.mainGame.weapons.push(weapon);
         }
 
+        // Si las dos ranuras están llenas, el arma activa se cambia por la nueva y se queda en el suelo
+        const replacedWeapon = this.getWeaponToReplace();
+
         // Marca el arma como adquirida y aplica la apariencia y escala de arma equipada.
         this.player.equipWeapon(weapon);
+        this.setHeldLook(weapon);
+
+        if (replacedWeapon) {
+            this.addFloorWeapon(replacedWeapon);
+        }
+        return true;
+    }
+
+    // Arma que se soltará al equipar otra: la activa, solo si no queda ninguna ranura libre
+    getWeaponToReplace() {
+        if (this.player.weapons.includes(null)) {
+            return null;
+        }
+        return this.player.weapon;
+    }
+
+    // Deja un arma recién equipada con la apariencia y escala de arma en la mano
+    setHeldLook(weapon) {
         weapon.taken = true;
         weapon.stop();
         weapon.setTexture(weapon.imgKey, 0);
         weapon.setGripOrigin();
         weapon.setScale(weapon.spriteData.heldScale ?? WEAPON_SCALE);
         weapon.setVisible(true);
-        return true;
     }
 
-    useFountain() {
-        // La fuente no gasta su uso si ya se agotó antes o si no hay vida que recuperar.
-        if (this.fountainUsed) {
+    // Deja en el suelo de la tienda, a los pies del jugador, un arma que ha soltado.
+    // El arma sigue existiendo en MainGame; aquí solo se dibuja y se puede volver a coger
+    addFloorWeapon(weapon) {
+        const x = this.avatar.x;
+        const y = this.avatar.y + FLOOR_WEAPON_DROP_OFFSET_Y;
+
+        const visual = this.add.sprite(x, y, 'FloorWeapons', FLOOR_WEAPON_FRAMES[weapon.imgKey])
+            .setScale(OFFER_WEAPON_SCALE)
+            .setDepth(SHOP_OBJECT_DEPTH);
+        if (this.anims.exists(`${weapon.imgKey}_idle`)) {
+            visual.play(`${weapon.imgKey}_idle`, true);
+        }
+
+        const zone = new Phaser.Geom.Rectangle(
+            x - FLOOR_WEAPON_ZONE_SIZE / 2,
+            y - FLOOR_WEAPON_ZONE_SIZE / 2,
+            FLOOR_WEAPON_ZONE_SIZE,
+            FLOOR_WEAPON_ZONE_SIZE
+        );
+        this.floorWeapons.push({ weapon, x, y, visual, zone });
+    }
+
+    // Quita un arma del suelo de la tienda (porque se ha cogido o se ha usado para subir de tier)
+    removeFloorWeapon(floorWeapon) {
+        floorWeapon.visual.destroy();
+        const index = this.floorWeapons.indexOf(floorWeapon);
+        if (index !== -1) {
+            this.floorWeapons.splice(index, 1);
+        }
+    }
+
+    // Coge un arma del suelo de la tienda. Funciona igual que en la partida:
+    // si ya lleva una igual le sube el tier y, si no, se equipa y suelta la activa si no hay hueco
+    pickUpFloorWeapon(floorWeapon) {
+        const weapon = floorWeapon.weapon;
+        const name = getItemName(weapon.imgKey).toUpperCase();
+        const replacedWeapon = this.getWeaponToReplace();
+
+        const equipped = this.player.equipWeapon(weapon);
+        if (!equipped) {
+            // Si el arma sigue existiendo es que la que lleva ya está al máximo y no se ha gastado
+            if (weapon.active) {
+                this.sound.play('uiError');
+                this.showStatus('ESA ARMA YA ESTÁ AL MÁXIMO');
+                return;
+            }
+            // Se ha gastado para subir de tier la que lleva
+            this.removeFloorWeapon(floorWeapon);
+            this.sound.play(`itemPickup${Phaser.Math.Between(1, 3)}`, { volume: PICKUP_SOUND_VOLUME });
+            this.showStatus(`${name} SUBE DE TIER`);
+            return;
+        }
+
+        this.setHeldLook(weapon);
+        this.removeFloorWeapon(floorWeapon);
+        if (replacedWeapon) {
+            this.addFloorWeapon(replacedWeapon);
+        }
+        this.sound.play(`itemPickup${Phaser.Math.Between(1, 3)}`, { volume: PICKUP_SOUND_VOLUME });
+        this.showStatus(`AHORA LLEVAS: ${name}`);
+    }
+
+    useCoffeeMachine() {
+        // La máquina no gasta su uso si ya se agotó antes o si no hay vida que recuperar.
+        if (this.coffeeUsed) {
             this.sound.play('uiError');
-            this.showStatus('FUENTE AGOTADA EN ESTA VISITA');
+            this.showStatus('SIN CAFÉ HASTA LA PRÓXIMA VISITA');
             return;
         }
 
@@ -820,10 +946,10 @@ export default class ShopScene extends Phaser.Scene {
         }
 
         const restored = this.player.maxHealth - this.player.health;
-        // Cura al jugador persistente, apaga la fuente y actualiza la lectura visible de vida.
+        // Cura al jugador persistente, apaga la máquina y actualiza la lectura visible de vida.
         this.player.health = this.player.maxHealth;
-        this.fountainUsed = true;
-        this.fountainVisual.stop().setFrame(6);
+        this.coffeeUsed = true;
+        this.coffeeVisual.stop().setFrame(COFFEE_EMPTY_FRAME);
         this.sound.play(
             `healing${Phaser.Math.Between(1, 3)}`,
             { volume: HEALING_SOUND_VOLUME }

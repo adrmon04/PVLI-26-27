@@ -120,6 +120,25 @@ export default class Enemy extends Entity {
     }
 
     /**
+     * Gira el dibujo hacia la izquierda o la derecha sin mover los pies ni la hurtbox.
+     * El pivote (los pies) no está en el centro del frame, así que al voltear también
+     * se reflejan el origen, el body y el desplazamiento de la hurtbox
+     * @param {boolean} left - true para mirar a la izquierda
+     */
+    setFacingLeft(left) {
+        if (this.flipX === left) return;
+
+        this.setFlipX(left);
+        this.setOrigin(1 - this.originX, this.originY);
+
+        // sourceWidth es el ancho del body sin escalar (en píxeles del frame, como el offset)
+        const bodyWidth = this.body.sourceWidth;
+        this.body.setOffset(this.width - this.body.offset.x - bodyWidth, this.body.offset.y);
+
+        this.hurtboxOffsetX = -this.hurtboxOffsetX;
+    }
+
+    /**
      * Comprueba y consume el intervalo común entre ataques.
      * Llamar cuando el ataque específico del enemigo pueda ejecutarse.
      * @param {number} [now=this.scene.time.now] Tiempo actual en milisegundos.

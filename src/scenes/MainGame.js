@@ -810,22 +810,6 @@ export default class MainGame extends Phaser.Scene {
             this.playBossEntrance();
         }
 
-        // Atajo temporal para probar la tienda sin depender del flujo de niveles.
-        if (params.get('debugShop') === '1') {
-            const openShopForTesting = (event) => {
-                if (event.code !== 'F2' || this.scene.isPaused('MainGame')) return;
-
-                event.preventDefault();
-                // Mantiene MainGame activa pero pausada para que la tienda use su jugador e inventario.
-                this.sound.stopAll();
-                this.scene.launch('ShopScene', { previousScene: 'MainGame' });
-                this.scene.pause();
-            };
-            window.addEventListener('keydown', openShopForTesting, true);
-            this.events.once('shutdown', () => {
-                window.removeEventListener('keydown', openShopForTesting, true);
-            });
-        }
     }
 
 
@@ -835,7 +819,10 @@ export default class MainGame extends Phaser.Scene {
         // y no se actualiza nada más, porque las salas usarían su body
         if (this.player && this.player.isDead) {
             this.preserveCombatMusicForDefeat = true;
-            this.scene.start('DefeatMenu', { combatMusic: this.combatMusic });
+            this.scene.start('DefeatMenu', {
+                combatMusic: this.combatMusic,
+                stats: this.getRunSummary()
+            });
             return;
         }
 
@@ -912,6 +899,9 @@ export default class MainGame extends Phaser.Scene {
         if (weapon instanceof LongRangeWeapon) {
             this.level.addProjectiles(weapon.proyectiles);
         }
+
+        // Si ya hay enemigos en el nivel, el arma nueva también les hace daño
+        this.connectWeapon(weapon);
         return weapon;
     }
 
@@ -958,6 +948,21 @@ export default class MainGame extends Phaser.Scene {
         this.applyEnemyLevelScaling(enemy);
         enemy.setDepth(ENEMY_DEPTH);
         this.enemies.push(enemy);
+
+        // Guardamos los overlaps del enemigo para borrarlos cuando se destruya
+        // (si no, se quedan en el mundo de físicas comprobando un enemigo que ya no existe)
+        enemy.overlaps = [];
+        enemy.once('destroy', () => {
+            for (const overlap of enemy.overlaps) {
+                overlap.destroy();
+            }
+            enemy.overlaps = [];
+
+            const index = this.enemies.indexOf(enemy);
+            if (index !== -1) {
+                this.enemies.splice(index, 1);
+            }
+        });
         // La recompensa se concede solo cuando el enemigo anuncia su primera muerte.
         // También se cuenta para la pantalla final
         enemy.once('death', () => {
@@ -969,11 +974,12 @@ export default class MainGame extends Phaser.Scene {
         // Owner es la entidad a la que pertenece cada hurtbox
 
         // 1) Daño del enemigo al jugador al tocarlo
-        this.physics.add.overlap(enemy.hurtbox, this.player.hurtbox, (enemyBox, playerBox) => {
+        const playerOverlap = this.physics.add.overlap(enemy.hurtbox, this.player.hurtbox, (enemyBox, playerBox) => {
             if (enemyBox.owner.active && enemyBox.owner.canAttack()) {
                 playerBox.owner.takeDamage(enemyBox.owner.damage);
             }
         });
+        enemy.overlaps.push(playerOverlap);
 
         // 2) Proyectiles del enemigo, si dispara
         if (enemy.proyectiles) {
@@ -989,30 +995,45 @@ export default class MainGame extends Phaser.Scene {
                 }
                 proyectile.destroy();
             });
-            enemy.once('destroy', () => projectileOverlap.destroy());
+            enemy.overlaps.push(projectileOverlap);
         }
 
         // 3) Daño de cada arma al enemigo
         for (const weapon of this.weapons) {
-            if (weapon instanceof ShortRangeWeapon) {
-                // Corto alcance: el arma golpea una vez a cada enemigo por ataque
-                this.physics.add.overlap(enemy.hurtbox, weapon, (enemyBox, hitWeapon) => {
-                    if (!hitWeapon.enemiesAffectedByHit.has(enemyBox.owner)) {
-                        hitWeapon.enemiesAffectedByHit.add(enemyBox.owner);
-                        enemyBox.owner.takeDamage(hitWeapon.getDamage());
-                        hitWeapon.playImpactSound();
-                    }
-                });
-            }
-            else {
-                // Distancia: overlap (y no collider) para que el proyectil no empuje a la hurtbox
-                this.physics.add.overlap(enemy.hurtbox, weapon.proyectiles, (enemyBox, proyectile) => {
-                    this.handleWeaponProjectileHit(enemyBox, proyectile);
-                });
-            }
+            this.connectWeaponWithEnemy(weapon, enemy);
         }
 
         return enemy;
+    }
+
+    // Hace que un arma pueda dañar a un enemigo
+    connectWeaponWithEnemy(weapon, enemy) {
+        let overlap;
+        if (weapon instanceof ShortRangeWeapon) {
+            // Corto alcance: el arma golpea una vez a cada enemigo por ataque
+            overlap = this.physics.add.overlap(enemy.hurtbox, weapon, (enemyBox, hitWeapon) => {
+                if (!hitWeapon.enemiesAffectedByHit.has(enemyBox.owner)) {
+                    hitWeapon.enemiesAffectedByHit.add(enemyBox.owner);
+                    enemyBox.owner.takeDamage(hitWeapon.getDamage());
+                    hitWeapon.playImpactSound();
+                }
+            });
+        }
+        else {
+            // Distancia: overlap (y no collider) para que el proyectil no empuje a la hurtbox
+            overlap = this.physics.add.overlap(enemy.hurtbox, weapon.proyectiles, (enemyBox, proyectile) => {
+                this.handleWeaponProjectileHit(enemyBox, proyectile);
+            });
+        }
+        enemy.overlaps.push(overlap);
+    }
+
+    // Hace que un arma nueva pueda dañar a todos los enemigos que ya están en el nivel
+    // (también a los que esperan congelados a que entre el jugador; los destruidos ya no están en la lista)
+    connectWeapon(weapon) {
+        for (const enemy of this.enemies) {
+            this.connectWeaponWithEnemy(weapon, enemy);
+        }
     }
 
     // Da una moneda base; Suerte tiene una probabilidad del 50 % de duplicar esa recompensa.
@@ -1072,24 +1093,13 @@ export default class MainGame extends Phaser.Scene {
         this.weapons.push(weapon);
         weapon.setDepth(WEAPON_DEPTH);
         
-        // Activamos las colisiones con los enemigos como hacemos en el método spawnEnemy
-        for (const enemy of this.enemies) {
-            if (weapon instanceof ShortRangeWeapon) {
-                this.physics.add.overlap(enemy.hurtbox, weapon, (enemyBox, hitWeapon) => {
-                    if (!hitWeapon.enemiesAffectedByHit.has(enemyBox.owner)) {
-                        hitWeapon.enemiesAffectedByHit.add(enemyBox.owner);
-                        enemyBox.owner.takeDamage(hitWeapon.getDamage());
-                        hitWeapon.playImpactSound();
-                    }
-                });
-            }
-            else {
-                this.level.addProjectiles(weapon.proyectiles);
-                this.physics.add.overlap(enemy.hurtbox, weapon.proyectiles, (enemyBox, proyectile) => {
-                    this.handleWeaponProjectileHit(enemyBox, proyectile);
-                });
-            }
+        // Las balas chocan con los muros (una sola vez por arma, no una por enemigo)
+        if (weapon instanceof LongRangeWeapon) {
+            this.level.addProjectiles(weapon.proyectiles);
         }
+
+        // Activamos las colisiones con los enemigos que ya están en el nivel
+        this.connectWeapon(weapon);
     }
 
     /**
@@ -1285,8 +1295,11 @@ export default class MainGame extends Phaser.Scene {
     // Portal de la sala del jefe: fin del juego
     finishGame() {
         this.stopSoundsExcept(null);
+        this.scene.start('Victory', this.getRunSummary());
+    }
 
-        // Resumen de la partida para la pantalla final
+    // Resumen de la partida para las pantallas de victoria y de derrota
+    getRunSummary() {
         const weapons = [];
         for (const weapon of this.player.weapons) {
             if (weapon) {
@@ -1294,13 +1307,20 @@ export default class MainGame extends Phaser.Scene {
             }
         }
 
-        this.scene.start('Victory', {
+        // Dónde ha llegado el jugador: "2 / 3" o "Jefe" en la sala del jefe final
+        let level = this.levelNumber + ' / ' + LEVEL_COUNT;
+        if (this.isBossLevel) {
+            level = 'Jefe';
+        }
+
+        return {
             time: Date.now() - this.runStats.startTime,
             kills: this.runStats.kills,
             gold: this.player.gold,
             upgrades: this.player.upgradeList.length,
-            weapons: weapons
-        });
+            weapons: weapons,
+            level: level
+        };
     }
 
     // Copia lo que el jugador debe conservar entre niveles. Las armas se guardan como

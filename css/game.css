@@ -623,6 +623,38 @@ a:hover {
 	width: 520px;
 }
 
+/* Derrota: el mismo panel que la victoria, pero en rojo de error */
+.end-panel--defeat {
+	--accent: var(--error);
+}
+
+.end-panel--defeat .end-panel__bar {
+	color: var(--error);
+}
+
+.end-panel--defeat .end-line b {
+	color: var(--error);
+}
+
+.end-panel--defeat .end-stat {
+	border-color: rgba(228, 32, 77, 0.4);
+	background: rgba(228, 32, 77, 0.06);
+}
+
+.end-panel--defeat .end-stat span {
+	color: var(--magenta);
+}
+
+.end-panel--defeat .end-stat b {
+	color: var(--ice);
+	text-shadow: 0 0 8px rgba(228, 32, 77, 0.5);
+}
+
+.end-panel--defeat .end-button--main {
+	color: var(--error);
+	border-color: var(--error);
+}
+
 /* Esquina inferior derecha de HUD, como en los paneles */
 .end-panel::after {
 	content: "";

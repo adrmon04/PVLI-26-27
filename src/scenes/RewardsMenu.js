@@ -18,6 +18,13 @@ export default class RewardsMenu extends Phaser.Scene {
         // crea la escena
         const candidates = [...UPGRADES];
 
+        // Suerte solo se puede tener una vez: si ya la tiene, no se ofrece
+        const player = this.scene.get('MainGame').player;
+        if (player && player.lucky) {
+            const luckIndex = candidates.indexOf('Luck');
+            candidates.splice(luckIndex, 1);
+        }
+
         const width = this.scale.width;
         const height = this.scale.height;
         this.xPositions = [width / 6, width / 2, width * (5 / 6)];

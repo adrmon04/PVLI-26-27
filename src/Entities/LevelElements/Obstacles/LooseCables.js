@@ -1,7 +1,7 @@
 import Trap from '../Trap.js';
 
 const MILLISECONDS_PER_SECOND = 1000;
-const DAMAGE_PER_SECOND = 1;
+const DAMAGE_PER_SECOND = 5;
 const DAMAGE_INTERVAL_MS = MILLISECONDS_PER_SECOND;
 const CONTACT_GAP_MS = 100;
 const SHAKE_DURATION = 25; // Duración del efecto de sacudida en milisegundos

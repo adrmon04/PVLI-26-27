@@ -25,6 +25,12 @@ const FOOTSTEP_SOUND_VOLUME = 0.12;
 const HAND_OFFSET_X = 1;
 const HAND_OFFSET_Y = 15;
 const FOOTSTEP_INTERVAL_MS = 320;
+// Tras recibir daño, el jugador no puede volver a recibirlo durante este tiempo (y parpadea)
+const INVULNERABILITY_TIME = 800;
+const BLINK_ALPHA = 0.3;
+const BLINK_DURATION_MS = 100;
+// Tier máximo de un arma
+const MAX_WEAPON_TIER = 3;
 
 /**
  * Clase que representa al jugador
@@ -58,6 +64,7 @@ export default class Player extends Entity {
         this.shopDiscount = 0;
         this.lucky = false;
         this.upgradeList = [];
+        this.invulnerableUntil = 0;
         this.lastDirection = "right";
         this.footstepTimer = 0;
         this.lowHealthWarningPlayed = false;
@@ -78,17 +85,44 @@ export default class Player extends Entity {
 
     takeDamage(amount) {
 
+        if (this.isDead) return false;
+
+        // Si acaba de recibir daño, sigue siendo invulnerable y el golpe no cuenta
+        const now = this.scene.time.now;
+        if (amount > 0 && now < this.invulnerableUntil) {
+            return true;
+        }
+
         const survives = super.takeDamage(amount);
 
         // Si el jugador sobrevive al daño recibido, reproduce un sonido de recibir daño
-        if (survives) {
+        // y se vuelve invulnerable un momento
+        if (survives && amount > 0) {
             this.scene.sound.play(
                 `damageHit${Phaser.Math.Between(1, 3)}`,
                 { volume: DAMAGE_SOUND_VOLUME }
             );
+            this.invulnerableUntil = now + INVULNERABILITY_TIME;
+            this.blink();
         }
 
         return survives;
+    }
+
+    // Parpadea mientras dura la invulnerabilidad
+    blink() {
+        if (this.blinkTween) this.blinkTween.stop();
+        const blinkCount = Math.floor(INVULNERABILITY_TIME / (BLINK_DURATION_MS * 2));
+
+        this.blinkTween = this.scene.tweens.add({
+            targets: this,
+            alpha: BLINK_ALPHA,
+            duration: BLINK_DURATION_MS,
+            yoyo: true,
+            repeat: blinkCount - 1,
+            onComplete: () => this.setAlpha(1),
+            onStop: () => this.setAlpha(1)
+        });
     }
 
     die() {
@@ -130,6 +164,8 @@ export default class Player extends Entity {
     // Guarda el arma activa: corta su ataque y la oculta
     holsterWeapon() {
         if (!this.weapon) return;
+        // Cortamos el golpe a medias antes de parar la animación (si no, el impacto se queda flotando)
+        this.weapon.cancelAttack();
         this.weapon.stop();
         this.weapon.setFrame(0);
         this.weapon.setVisible(false);
@@ -145,6 +181,11 @@ export default class Player extends Entity {
 
         if (matchingSlot !== -1) {
             const matchingWeapon = this.weapons[matchingSlot];
+
+            // Si la que lleva ya está al máximo, el arma del suelo no se gasta
+            if (matchingWeapon.tier >= MAX_WEAPON_TIER) {
+                return false;
+            }
             this.tierUpWeapon(matchingWeapon);
             weapon.destroy();
             this.scene.player.showStats();

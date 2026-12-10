@@ -114,9 +114,7 @@ export default class LongRangeWeapon extends Weapon {
         // choca en el acto: no se crea, porque si naciera dentro del muro lo atravesaría
         if (this.isMuzzleInsideWall(muzzle)) {
             remainingBullets--;
-            if (remainingBullets > 0) setTimeout(() => {
-                this.Fire(targetX, targetY, remainingBullets);
-            }, fireInterval);
+            this.scheduleNextBullet(targetX, targetY, remainingBullets, fireInterval);
             return;
         }
 
@@ -147,9 +145,18 @@ export default class LongRangeWeapon extends Weapon {
         }
 
         remainingBullets--;
+        this.scheduleNextBullet(targetX, targetY, remainingBullets, fireInterval);
+    }
 
-        if (remainingBullets > 0) setTimeout(() => {
-            this.Fire(targetX, targetY, remainingBullets);
-        }, fireInterval);
+    // Programa la siguiente bala de la ráfaga con el reloj de la escena.
+    // Así se para con la pausa y no dispara si el arma ya no existe
+    scheduleNextBullet(targetX, targetY, remainingBullets, fireInterval) {
+        if (remainingBullets <= 0) return;
+
+        this.scene.time.delayedCall(fireInterval, () => {
+            if (this.active) {
+                this.Fire(targetX, targetY, remainingBullets);
+            }
+        });
     }
 }

@@ -3,7 +3,6 @@ export const TILE_SIZE = 32;
 export const ENTITY_SIZE = TILE_SIZE * 2;
 
 const HIT_FLASH_DURATION_MS = 150;
-const SPEED_MODIFIER_RESET_DURATION_MS = 1000;
 
 // Altura (en píxeles del frame original) que ocupa el dibujo dentro de cada spritesheet.
 // Los frames tienen mucho espacio transparente alrededor, así que se escala según el dibujo
@@ -67,8 +66,9 @@ export default class Entity extends Phaser.GameObjects.Sprite {
         this.speed = speed;
         this.attackSpeed = attackSpeed;
         this.isDead = false;
+        // Multiplicador de velocidad (lo baja la Zona de lag) y hasta cuándo dura
         this.speedModifier = 1;
-        this.timer = 0;
+        this.slowUntil = 0;
 
         // Queremos que la entidad no se salga de los límites del mundo
         this.body.setCollideWorldBounds();
@@ -196,12 +196,14 @@ export default class Entity extends Phaser.GameObjects.Sprite {
         }
     }
 
-    preupdate(t, dt) {
-        if (timer >= SPEED_MODIFIER_RESET_DURATION_MS) {
+    // Actualiza la entidad en cada frame
+    preUpdate(t, dt) {
+        super.preUpdate(t, dt);
+
+        // Cuando se acaba la ralentización, la entidad vuelve a su velocidad normal
+        if (this.speedModifier !== 1 && t >= this.slowUntil) {
             this.speedModifier = 1;
-            timer = 0;
         }
-        else timer += dt;
     }
 
     blockMovement() {

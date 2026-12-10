@@ -10,7 +10,7 @@ const ITEMS = [
     { id: 'Overclock', kind: 'upgrade', name: 'Overclock', description: 'Aumenta el daño base.', price: 22 },
     { id: 'Turbo', kind: 'upgrade', name: 'Turbo', description: 'Aumenta la velocidad de ataque.', price: 20 },
     { id: 'CrackedLicense', kind: 'upgrade', name: 'Licencia crackeada', description: 'Reduce el precio de los objetos.', price: 25 },
-    { id: 'Luck', kind: 'upgrade', name: 'Suerte', description: '80% de probabilidad de obtener 2 monedas por enemigo derrotado.', price: 20 }
+    { id: 'Luck', kind: 'upgrade', name: 'Suerte', description: '50% de probabilidad de obtener 2 monedas por enemigo derrotado.', price: 20 }
 ];
 
 // Devuelve el nombre visible de un arma o mejora a partir de su ID (o el propio ID si no está)

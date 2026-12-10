@@ -22,6 +22,25 @@ export function createMenuBackdrop(scene) {
 }
 
 /**
+ * Pasa milisegundos a "mm:ss" (o "h:mm:ss" si dura más de una hora)
+ * @param {number} ms - Tiempo en milisegundos
+ * @returns {string}
+ */
+export function formatTime(ms) {
+    const totalSeconds = Math.floor(ms / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+
+    const mm = String(minutes).padStart(2, '0');
+    const ss = String(seconds).padStart(2, '0');
+    if (hours > 0) {
+        return `${hours}:${mm}:${ss}`;
+    }
+    return `${mm}:${ss}`;
+}
+
+/**
  * Conecta un botón del panel DOM: sonido al pasar el ratón y acción al pulsarlo.
  * @param {Phaser.Scene} scene - Escena del botón (para los sonidos)
  * @param {HTMLElement} button - Botón del panel

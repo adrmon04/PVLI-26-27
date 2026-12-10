@@ -29,10 +29,6 @@ export default class Trap extends Phaser.GameObjects.Zone {
 
     }
 
-    preupdate(t, dt) {
-        super.preupdate(t, dt);
-    }
-
     onOverlap() { 
         this.touched = true;
     }

@@ -209,8 +209,9 @@ export default class LoadGame extends Phaser.Scene {
         });
 
         this.load.tilemapTiledJSON('shop_map', 'assets/tiles/Sala_Tienda.json');
-        this.load.spritesheet('shop_fountain', 'assets/images/shop/fountain.png', {
-            frameWidth: 96,
+        // Máquina de café de la tienda: 6 fotogramas en bucle y el 7º es la máquina vacía
+        this.load.spritesheet('shop_coffee', 'assets/images/shop/coffee_machine.png', {
+            frameWidth: 64,
             frameHeight: 96
         });
         this.load.spritesheet('shop_entry_portal', 'assets/images/shop/portal_entry.png', {

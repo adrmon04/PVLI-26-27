@@ -1,4 +1,4 @@
-import { createMenuBackdrop, connectButton } from '../UI/MenuBackdrop.js';
+import { createMenuBackdrop, connectButton, formatTime } from '../UI/MenuBackdrop.js';
 import { getItemName } from './ShopCatalog.js';
 
 /**
@@ -84,7 +84,7 @@ export default class Victory extends Phaser.Scene {
                     </p>
 
                     <div class="end-stats end-reveal" style="--i:3">
-                        <div class="end-stat"><span>Tiempo</span><b>${this.formatTime(stats.time || 0)}</b></div>
+                        <div class="end-stat"><span>Tiempo</span><b>${formatTime(stats.time || 0)}</b></div>
                         <div class="end-stat"><span>Enemigos</span><b>${stats.kills || 0}</b></div>
                         <div class="end-stat"><span>Oro</span><b>${stats.gold || 0}</b></div>
                         <div class="end-stat"><span>Mejoras</span><b>${stats.upgrades || 0}</b></div>
@@ -98,21 +98,6 @@ export default class Victory extends Phaser.Scene {
                     </div>
                 </div>
             </div>`;
-    }
-
-    // Pasa milisegundos a "mm:ss" (o "h:mm:ss" si dura más de una hora)
-    formatTime(ms) {
-        const totalSeconds = Math.floor(ms / 1000);
-        const hours = Math.floor(totalSeconds / 3600);
-        const minutes = Math.floor((totalSeconds % 3600) / 60);
-        const seconds = totalSeconds % 60;
-
-        const mm = String(minutes).padStart(2, '0');
-        const ss = String(seconds).padStart(2, '0');
-        if (hours > 0) {
-            return `${hours}:${mm}:${ss}`;
-        }
-        return `${mm}:${ss}`;
     }
 
     // Los créditos se abren con la misma música

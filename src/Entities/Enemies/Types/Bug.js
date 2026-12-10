@@ -65,17 +65,15 @@ export default class Bug extends Enemy {
             // Si ya está encima, se para (evita que tiemble al llegar)
             if (dir.length() >= this.range && !this.movementBlocked) {
                 dir.normalize();
-                this.body.setVelocity(dir.x * this.speed, dir.y * this.speed);
+                this.body.setVelocity(dir.x * this.speed * this.speedModifier, dir.y * this.speed * this.speedModifier);
                 if(!isHurt) this.play('bug_walk', true);
             }
             else {
 
                 this.body.setVelocity(0, 0);
 
-                // Comprobamos si el jugador puede atacar
-                this.play('bug_attack', true);
-
-                if(!isHurt) this.play('bug_attack', true);
+                // Si está recibiendo daño no se corta su animación de daño
+                if (!isHurt) this.play('bug_attack', true);
                 
             }
         }

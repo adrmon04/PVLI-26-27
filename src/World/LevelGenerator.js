@@ -46,7 +46,8 @@ export default class LevelGenerator {
         this.addRoom(CENTER, CENTER);
         const total = this.rnd.between(MIN_ROOMS, MAX_ROOMS);
 
-        for(let i = 0; i < total; i++){
+        // La sala del centro ya cuenta, así que se añaden total - 1 salas más
+        for(let i = 0; i < total - 1; i++){
             const freeMap = new Map(); //Casilla libres junto a alguna sala, se recrea en base a las nuevas salas
 
             for(const [row, col] of this.cells){

@@ -16,6 +16,7 @@ const PROJECTILE_BODY_SIZE = 40;
 const PROJECTILE_BODY_OFFSET_X = 72;
 const PROJECTILE_BODY_OFFSET_Y = 65;
 const SHOT_SOUND_VOLUME = 0.35;
+const MILLISECONDS_PER_SECOND = 1000;
 
 /**
  * Clase que representa al enemigo Spambot
@@ -44,6 +45,10 @@ export default class Spambot extends Enemy {
         // Creamos una variable para almacenar la última dirección de movimiento y la inicializamos a right
         this.lastDirection = 'right';
 
+        // Momento a partir del cual puede volver a disparar (la animación de ataque se repite
+        // más rápido que su velocidad de ataque, así que no dispara en cada vuelta)
+        this.nextShotTime = 0;
+
         // Creamos un grupo de entidades físicas para almacenar los proyectiles generados por el spambot
         // Las entidades creadas serán Sprites que podrán colisionar con los límites del mundo y que,
         // Al crearse, modificarán su escala de acuerdo a PROYECTILE_SCALE y reproducirán su animación
@@ -61,6 +66,13 @@ export default class Spambot extends Enemy {
         this.on('animationupdate', (anim, frame) => {
             if (anim.key == ('spambot_attack_' + this.lastDirection)
                 && frame.index == ATTACK_PROJECTILE_FRAME) {
+
+                    // Si todavía no ha pasado el tiempo entre disparos, no dispara
+                    const now = this.scene.time.now;
+                    if (now < this.nextShotTime) {
+                        return;
+                    }
+                    this.nextShotTime = now + MILLISECONDS_PER_SECOND / this.attackSpeed;
 
                     this.scene.sound.play(
                         `spambotShot${Phaser.Math.Between(1, 4)}`,
@@ -93,7 +105,7 @@ export default class Spambot extends Enemy {
                     proyectile.setData({ initialX: this.hurtbox.x, initialY: this.hurtbox.y });
 
                     // Configuramos su rotación
-                    proyectile.setRotation(Phaser.Math.Angle.Between(this.hurtbox.x, this.hurtbox.y, this.player.x, this.player.y));
+                    proyectile.setRotation(Phaser.Math.Angle.Between(this.hurtbox.x, this.hurtbox.y, this.player.hurtbox.x, this.player.hurtbox.y));
 
                     // Normalizamos el vector para quedarnos solo con la dirección y lo multiplicamos por la velocidad
                     // Para que así se mueva el proyectil

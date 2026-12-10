@@ -138,6 +138,14 @@ export default class ShortRangeWeapon extends Weapon {
         );
     }
 
+    // Corta el golpe a medias (al guardar o soltar el arma): apaga la hitbox y oculta el impacto
+    cancelAttack() {
+        if (this.body) this.body.enable = false;
+        this.enemiesAffectedByHit.clear();
+        this.weaponImpact.stop();
+        this.weaponImpact.setVisible(false);
+    }
+
     // Método de disparo de las armas de corto alcance *a definir*
     Fire() {
 
