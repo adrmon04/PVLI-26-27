@@ -121,22 +121,6 @@ flowchart TD
 | Click derecho | Cambiar de arma |
 | Tab | Menú/Pausar |
 
-**Mando:**
-
-| Botón | Acción |
-|---|---|
-| ≡ | Menú/Pausar |
-| A | Seleccionar |
-| B | Interactuar |
-| L | Movimiento lateral, vertical, diagonal, moverse por menús |
-| R | Dirección de los ataques del jugador |
-| ↑ | Mover arriba |
-| ↓ | Mover abajo |
-| ← | Mover izquierda |
-| → | Mover derecha |
-
----
-
 ## 4 Mecánicas
 
 A continuación las mecánicas presentes en nuestro juego:
