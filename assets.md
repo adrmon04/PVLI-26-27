@@ -21,15 +21,25 @@ Por otro lado, la segunda contiene **todas las imagenes usadas actualmente en el
 - En **images/load_game** está la imagen de fondo de la escena de carga.
 - En la carpeta **weapons** tenemos los sprites detrás de las armas del juego diseñados todos ellos con Claude Opus 5.5. Por un lado, tenemos la carpeta **combat** que contiene **las hojas de sprites para cada arma del juego equipada**, pese a que varias de ellas aun no se hayan implementado en su totalidad. Por otro lado, la carpeta **objects** contiene **la hoja de sprites para cada una de las armas del juego en el suelo**. La carpeta **previews** contiene **la preview para cada una de las animaciones representadas en las dos primeras carpetas**. Por último, la carpeta **proyectiles** contiene **las hojas de sprites para los proyectiles de las armas a distancia del juego** (CommandUSB, PortablePrinter y Router).
 - El archivo **favicon.svg** está en la raíz de **assets** y se utiliza como icono de la pestaña del navegador. Su diseño representa una pantalla de terminal con un prompt y efectos de glitch en los colores característicos de la web del juego.
-- Por último, en la carpeta **tiles** están los recursos para construir las salas del juego. El archivo **Sala1.json**, exportado desde Tiled, define el mapa de la primera sala. En la subcarpeta **tiledsets** están las **imágenes que utiliza ese mapa**, diseñadas con Claude Opus 5.5. También se encuentra **shop_mesa.png**, utilizado para construir elementos de la tienda.
+- Por último, en la carpeta **tiles** están los recursos para construir las salas del juego. El archivo **Sala1.json**, exportado desde Tiled, define el mapa de la primera sala. En la subcarpeta **tiledsets** están las **imágenes que utiliza ese mapa**, diseñadas con Claude Opus 5.5.
 
-Los sprites y recursos gráficos propios añadidos se diseñaron con Claude Opus 5.5.
+## Procedencia de efectos de sonido
 
-La carpeta **audio** está organizada por tipo de recurso:
-- En **audio/music** están **mainMenuMusic.mp3**, **mainGameMusic.mp3**, **combatMusic.mp3** y **puzzleMusic.mp3**. La música del menú, identificada como **Synthwave 421k**, tiene un carácter synthwave relajado y pads suaves, acordes con la estética retro-futurista y de neón. **mainGameMusic.mp3**, identificada como **Synthwave 15k**, usa una base ambiental de synthwave calmado para explorar y visitar la tienda. **combatMusic.mp3** acompaña las oleadas con más energía y tensión, mientras que **puzzleMusic.mp3** mantiene un ambiente discreto para dejar al jugador concentrarse.
-- En **audio/interface** están los sonidos de la interfaz en formato OGG: clics suaves y breves al pasar por opciones (**click_001** a **click_005**, **tick_001**), tonos de selección y confirmación, sonidos más graves para volver, efectos de apertura y cierre de pausa, un aviso de error y clics de cambio de arma (**switch_001** a **switch_007**). Hay varias alternativas para que los clics y cambios no suenen siempre igual.
-- En **audio/player** están diez variantes de pasos (**footstep00** a **footstep09**), pensadas para sonar discretamente sobre superficies duras; tres golpes cortos para recibir daño; tres gritos de muerte; un aviso de vida baja con pitidos agudos (**lowThreeTone.ogg**) y tres tonos ascendentes de curación (**powerUp1** a **powerUp3**).
-- En **audio/weapons** están los sonidos de ataque e impacto de las armas cuerpo a cuerpo: golpes secos de tecla y madera para el teclado mecánico, barridos e impactos pesados y metálicos para la CPU, y cortes rápidos e impactos ligeros para el cable HDMI. En **audio/weapons/projectiles** están los zaps cortos del USB (**zap**), los disparos rápidos de la impresora (**laserSmall**) y los láseres más amplios del router (**laserLarge**), además de ocho impactos breves para los proyectiles.
-- En **audio/enemies** están los blips y el mordisco del Bug; el ataque y la explosión del Pop-up; la aparición y las explosiones del Troyano; los zaps y pitidos del Spambot; y el ruido grave de ordenador y los impactos metálicos del Profesor corrupto. También hay tres impactos comunes para cuando reciben daño los enemigos.
-- En **audio/objects** están tres variantes del sonido clásico de recoger monedas, tres tonos ascendentes para recoger mejoras (**powerUp4** a **powerUp6**) y dos sonidos de monedas al comprar en la tienda (**handleCoins**).
-- En **audio/world** están dos variantes de cierre y dos de apertura de puertas con sonido mecánico de ciencia ficción, además de tres efectos de campo de fuerza o teletransporte para el portal. En **audio/puzzle** están los tonos ascendentes de acierto (**zapThreeToneUp.ogg**) y descendentes de fallo (**zapThreeToneDown.ogg**).
+La mayoría de los efectos de sonido utilizados proceden de packs gratuitos documentados en el PDF de efectos de sonido del proyecto. Los recursos identificables se detallan a continuación:
+
+- **Kenney** - varios packs de efectos CC0 utilizados en la interfaz, movimiento, vida, armas, enemigos y mundo.
+  - [Interface Sounds](https://kenney.nl/assets/interface-sounds)
+  - [Digital Audio](https://kenney.nl/assets/digital-audio)
+  - [Sci-Fi Sounds](https://kenney.nl/assets/sci-fi-sounds)
+  - [Impact Sounds](https://kenney.nl/assets/impact-sounds)
+  - [RPG Audio](https://kenney.nl/assets/rpg-audio)
+- **SubspaceAudio (Juhani Junkala)** - efectos CC0 pertenecientes al pack `512 Sound Effects (8-bit style)`, utilizado para daños, derrotas, monedas, impactos de proyectiles y sonidos de enemigos.
+  - [512 Sound Effects (8-bit style)](https://opengameart.org/content/512-sound-effects-8-bit-style)
+
+Todos estos recursos se distribuyen bajo licencia **CC0**. En consecuencia, no es obligatoria la atribución, aunque se reconoce a los autores y fuentes citadas.
+
+## Música
+
+Las pistas musicales del juego (`mainMenuMusic`, `mainGameMusic`, `puzzleMusic` y `combatMusic`) fueron generadas con **Claude**.
+
+Los recursos gráficos, la fuente y los tilesets son propios o generados con herramientas de IA según se describe anteriormente.

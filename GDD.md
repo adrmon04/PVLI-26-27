@@ -234,7 +234,7 @@ El jugador puede conseguir dos tipos de armas, una de cuerpo a cuerpo y otra a d
 | Impresora portátil (fusil de asalto) | Arma que dispara ráfagas de hojas afiladas con un daño moderado por impacto y una cadencia de disparo intermedia, en la dirección hacia la que apunta el jugador. Ofrece un equilibrio entre daño y frecuencia de ataque. | Daño (medio), Velocidad de ataque (media), Velocidad del proyectil, Alcance (medio-alto), Tamaño de ráfaga |
 | Router/antena Wi-Fi (escopeta) | Arma de disparo medio que lanza una onda de varios "paquetes de datos" en cono, provocando un daño elevado a corta y media distancia. El disparo se abre en abanico y puede impactar a varios enemigos a la vez, sacrificando precisión y alcance a cambio de potencia y área de efecto. | Daño (alto), Velocidad de ataque (baja), Velocidad del proyectil, Alcance (medio), Dispersión (alta), Penetración (baja) |
 
-![Armas](<Assets/images/weapons/previews/preview_armas_suelo.gif>)
+![Armas](<assets/images/weapons/previews/preview_armas_suelo.gif>)
 
 #### 5.2.2 Mejoras
 

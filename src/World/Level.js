@@ -70,7 +70,7 @@ export default class Level {
         // Todas las salas de todos los tipos. La key de cada sala es su nombre
         for (const type in CATALOG) {
             for (const name of CATALOG[type]) {
-                Room.preload(scene, name, 'Assets/Tiles/' + name + '.json');
+                Room.preload(scene, name, 'assets/tiles/' + name + '.json');
             }
         }
         Bridge.preload(scene);

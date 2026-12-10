@@ -16,7 +16,7 @@ export default class Portal extends Phaser.GameObjects.Sprite {
 
     // Carga la hoja del portal. Llamar desde el preload() de la escena
     static preload(scene) {
-        scene.load.spritesheet(PORTAL_IMAGEKEY, 'Assets/images/portal/portal_grieta.png', {
+        scene.load.spritesheet(PORTAL_IMAGEKEY, 'assets/images/portal/portal_grieta.png', {
             frameWidth: 64,
             frameHeight: 96
         });

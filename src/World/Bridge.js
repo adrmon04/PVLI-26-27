@@ -1,6 +1,6 @@
 const BRIDGE_TYPES = {
-    H: { key: 'bridge_h', path: 'Assets/Tiles/Puente_H.json' },
-    V: { key: 'bridge_v', path: 'Assets/Tiles/Puente_V.json' }
+    H: { key: 'bridge_h', path: 'assets/tiles/Puente_H.json' },
+    V: { key: 'bridge_v', path: 'assets/tiles/Puente_V.json' }
 };
 
 // [nombre en Tiled, key de la imagen]. Las imágenes las carga Room.preload

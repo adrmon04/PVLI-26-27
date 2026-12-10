@@ -49,12 +49,12 @@ import LooseCables from '../Entities/LevelElements/Obstacles/LooseCables.js';
  */
 const TILESETS = [
     // [nombre en Tiled, key de la imagen, ruta]
-    ['faculty_tileset', 'tiles_sala', 'Assets/Tiles/tiledsets/faculty_tileset.png'],
-    ['faculty_hazards', 'tiles_hazard', 'Assets/Tiles/tiledsets/faculty_hazards_tileset.png'],
-    ['faculty_doors', 'tiles_doors', 'Assets/Tiles/tiledsets/faculty_doors.png'],
-    ['faculty_trap_bsod', 'tiles_bsod', 'Assets/Tiles/tiledsets/faculty_trap_bsod.png'],
-    ['faculty_trap_lag', 'tiles_lag', 'Assets/Tiles/tiledsets/faculty_trap_lag.png'],
-    ['faculty_decor', 'tiles_decor', 'Assets/Tiles/tiledsets/faculty_decor.png'],
+    ['faculty_tileset', 'tiles_sala', 'assets/tiles/tiledsets/faculty_tileset.png'],
+    ['faculty_hazards', 'tiles_hazard', 'assets/tiles/tiledsets/faculty_hazards_tileset.png'],
+    ['faculty_doors', 'tiles_doors', 'assets/tiles/tiledsets/faculty_doors.png'],
+    ['faculty_trap_bsod', 'tiles_bsod', 'assets/tiles/tiledsets/faculty_trap_bsod.png'],
+    ['faculty_trap_lag', 'tiles_lag', 'assets/tiles/tiledsets/faculty_trap_lag.png'],
+    ['faculty_decor', 'tiles_decor', 'assets/tiles/tiledsets/faculty_decor.png'],
 ];
 
 const FLOOR_DEPTH = 0;

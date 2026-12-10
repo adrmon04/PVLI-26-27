@@ -9,7 +9,7 @@ export const WEAPON_SCALE = 0.20;
 const PICKUP_RADIUS = 30;
 
 /**
- * Datos de cada arma sacados de sus .tsx (Assets/images/weapons/combat).
+ * Datos de cada arma sacados de sus .tsx (assets/images/weapons/combat).
  * Las medidas están en píxeles del tile original, sin el escalado x4 de los PNG.
  * - tileWidth / tileHeight: tamaño de un frame
  * - pivot: punto por el que se agarra el arma (sobre él gira y se coloca en la mano)

@@ -77,7 +77,7 @@ export default class Boss extends Enemy {
 
     // Carga las hojas del jefe y de sus efectos. Llamar desde el preload() de la escena de carga
     static preload(scene) {
-        const path = 'Assets/images/entities/enemies/boss/';
+        const path = 'assets/images/entities/enemies/boss/';
         scene.load.spritesheet('boss_right', path + 'boss_right.png', { frameWidth: 546, frameHeight: 427 });
         scene.load.spritesheet('boss_arms', path + 'boss_arms.png', { frameWidth: 152, frameHeight: 260 });
         scene.load.spritesheet('boss_ring_back', path + 'boss_ring_back.png', { frameWidth: 824, frameHeight: 382 });
