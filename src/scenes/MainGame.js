@@ -252,7 +252,8 @@ export default class MainGame extends Phaser.Scene {
             }
             for (const spawn of this.level.weaponSpawns) {
                 if (spawn.tipo === 'distancia') {
-                    this.weapons.push(new PortablePrinter(this, spawn.x, spawn.y));
+                    // El arma de distancia inicial es el USB de comandos
+                    this.weapons.push(new CommandUSB(this, spawn.x, spawn.y));
                 }
                 else {
                     this.weapons.push(new MechanicalKeyboard(this, spawn.x, spawn.y));
