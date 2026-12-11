@@ -21,10 +21,15 @@ export default class Trap extends Phaser.GameObjects.Zone {
         this.body.setImmovable(true);
 
         this.area = width * height;
-        this.blocksMovement = false;
+        this.touched = false;
     }
-    
+
+    // Construye los elementos de la escena.
     create(){
-        
+
+    }
+
+    onOverlap() { 
+        this.touched = true;
     }
 }

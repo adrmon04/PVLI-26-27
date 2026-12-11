@@ -1,4 +1,4 @@
-# 404 : Faculty Not Found
+# 404: Faculty Not Found
 
 ## Documento de diseño
 
@@ -7,9 +7,11 @@
 - Arturo Ramos Romero
 - Nicolás Florez Pacheco
 - Adrián Montiel Martínez
-- Pablo Polegre Martin
+- Pablo Polegre Martín
 
-**Fecha de la última actualización:** 05/11/2026
+**Fecha de la última actualización:** 11/12/2026
+
+![Combate en una sala](<imagenes GDD/capturas de juego/gameplay_combat.png>)
 
 ---
 
@@ -37,8 +39,9 @@ La facultad sigue ahí, pero rota: las aulas sangran código, los proyectores es
 - Progresión mediante objetos y mejoras.
 - Obstáculos ambientales por sala.
 - Ambientación de terror/humor en clave de facultad demoníaca.
-- Presencia de un jefe final al final del recorrido.
-- Desarrollo con placeholders; arte definitivo a decidir más adelante.
+- Tres niveles con mapas generados proceduralmente y una sala de jefe final.
+- Seis armas, cinco mejoras, cinco tipos de enemigos comunes y cuatro obstáculos.
+- Menús, HUD, tienda explorable, puzles y recursos gráficos y de audio integrados.
 
 ---
 
@@ -54,28 +57,34 @@ El objetivo principal del jugador (objetivo a largo plazo del jugador) es escapa
 - **Objetivos a corto plazo:**
   - Derrotar a los enemigos presentes en la sala actual.
   - Evitar o superar los obstáculos de la sala actual mientras se combate.
-  - Superar los puzzles propuestos en las salas de informática.
+  - Responder la pregunta de la terminal de puzle; acertar recompensa al jugador con un arma.
 
-La victoria del jugador depende de derrotar al jefe final. En caso de que su vida llegue a 0, el jugador pierde la partida y debe empezar de nuevo.
+La victoria del jugador depende de derrotar al jefe final. Si la vida llega a 0, aparece la pantalla de derrota con el resumen de la partida (nivel alcanzado, tiempo, enemigos derrotados, oro y armas), desde la que se puede empezar una partida nueva desde el primer nivel o regresar al menú.
 
 ### 2.2 Core loop
 
-Una vez el jugador comienza la partida desde el menú, deberá avanzar sala por sala hasta alcanzar y derrotar al jefe final, y es en base a este concepto que se estructura el bucle de juego:
+Una vez iniciada la partida, el jugador recorre tres niveles, visita la tienda entre ellos y se enfrenta al jefe final. Para avanzar debe despejar las salas de combate e interactuar con la terminal de puzle:
 
 ```mermaid
 flowchart TD
-    A[Entra en la siguiente sala] --> B["Combate<br/>Enemigos y obstáculos"]
-    A --> C["Puzle<br/>Problema informático"]
-    A --> D["Tienda / fuente<br/>Obligatoria cada 5 salas"]
-    B --> E[Derrota enemigos]
-    C --> F[Resuelve el puzzle]
-    D --> G["Recupera vida<br/>y compra objetos"]
-    E --> H["Obtiene recompensa<br/>Arma nueva o mejora"]
-    F --> H
-    G --> A
-    H -- "tras varios ciclos" --> I["Sala del jefe final<br/>Tras 3 ciclos de salas"]
-    H --> A
-    I --> J[Fin de la partida]
+    A["Empieza un nivel<br/>Sala inicial y armas"] --> B["Explora las salas conectadas"]
+    B --> C{"Tipo de sala"}
+    C --> D["Combate<br/>Una o dos oleadas"]
+    C --> E["Puzle de conocimientos<br/>C++ / POO / SDL"]
+    D --> F["Elige una de tres mejoras"]
+    E --> G{"¿Respuesta correcta?"}
+    G -- "Sí" --> H["Obtiene un arma aleatoria"]
+    G -- "No" --> I["La sala queda despejada"]
+    F --> J{"¿Quedan salas por despejar?"}
+    H --> J
+    I --> J
+    J -- "Sí" --> B
+    J -- "No" --> K["Portal a la tienda"]
+    K --> L["Compra ofertas y usa la máquina de café<br/>una vez por visita"]
+    L -- "Quedan niveles" --> A
+    L -- "Tras el nivel 3" --> M["Sala del jefe final"]
+    M --> N["Derrota al jefe<br/>Pantalla de victoria y créditos"]
+    B -. "La vida llega a 0" .-> O["Pantalla de derrota<br/>Nueva partida o menú"]
 ```
 
 ---
@@ -84,16 +93,20 @@ flowchart TD
 
 **E** era un alumno diferente que un día de clase normal se quedó en la facultad para terminar un entregable. Hubo un gran temblor y todo se oscureció de manera repentina. De un momento a otro, ya no era un chico normal, sino una criatura mutante, y todo a su alrededor había cambiado: ya no estaba en una universidad, sino en el inframundo…
 
-![Personaje jugador](<imagenes GDD/personaje y enemigos/personaje jugador.png>)
+<p>
+<img src="imagenes%20GDD/personaje%20y%20enemigos/personaje%20jugador.png" height="200" alt="Diseño del personaje jugador">
+<img src="imagenes%20GDD/personaje%20y%20enemigos/sprite_player.png" height="128" alt="Sprite del jugador en el juego">
+</p>
 
 ### 3.1 Métricas
 
-| Métrica | Medida | Descripción |
-|---|---|---|
-| Vida | Puntos de Salud | Cantidad máxima de vida. Determina cuánto daño puede recibir el jugador antes de morir. |
-| Daño | Daño/ataque | Daño que inflige el jugador al atacar contra un enemigo. |
-| Velocidad de movimiento | Unidades/s | Velocidad a la que es capaz de moverse el jugador. |
-| Velocidad de ataque | Ataques/s | Número de ataques que el jugador es capaz de disparar por segundo. Representa la velocidad con la que es capaz de atacar. |
+| Métrica | Medida | Valor inicial | Descripción |
+|---|---|---|---|
+| Vida | Puntos de Salud | 100 | Cantidad máxima de vida. Determina cuánto daño puede recibir el jugador antes de morir. |
+| Daño | Daño/ataque | +0 | Daño extra que se suma al daño del arma. Empieza en 0 y sube con Overclock. |
+| Velocidad de movimiento | Unidades/s | 300 | Velocidad a la que es capaz de moverse el jugador. |
+| Velocidad de ataque | Multiplicador | ×1 | Multiplica la velocidad de ataque del arma. Sube con Turbo. |
+| Invulnerabilidad | Milisegundos | 800 ms | Tras recibir daño, el jugador parpadea y no puede volver a recibir daño durante ese tiempo. |
 
 ### Controles
 
@@ -105,7 +118,7 @@ flowchart TD
 | A | Mover izquierda |
 | S | Mover abajo |
 | D | Mover derecha |
-| E | Interactuar (recoger armas, iniciar puzzles en las terminales) |
+| E | Interactuar (recoger armas y mejoras, activar terminales y usar portales) |
 | W+A | Mover diagonal superior izquierda |
 | W+D | Mover diagonal superior derecha |
 | S+A | Mover diagonal inferior izquierda |
@@ -113,23 +126,7 @@ flowchart TD
 | Hover del ratón | Dirección de los ataques del jugador |
 | Click izquierdo | Atacar (mantener pulsado para ataques continuos) / Seleccionar en menús |
 | Click derecho | Cambiar de arma |
-| Esc | Menú/Pausar |
-
-**Mando:**
-
-| Botón | Acción |
-|---|---|
-| ≡ | Menú/Pausar |
-| A | Seleccionar |
-| B | Interactuar |
-| L | Movimiento lateral, vertical, diagonal, moverse por menús |
-| R | Dirección de los ataques del jugador |
-| ↑ | Mover arriba |
-| ↓ | Mover abajo |
-| ← | Mover izquierda |
-| → | Mover derecha |
-
----
+| Tab | Menú/Pausar |
 
 ## 4 Mecánicas
 
@@ -137,38 +134,77 @@ A continuación las mecánicas presentes en nuestro juego:
 
 ### Movimiento
 
-La mecánica de movimiento consiste en el desplazamiento del personaje jugador, en teclado se puede mover en las 8 direcciones y en mando en 360º. El jugador se desplaza a una velocidad constante definida por la métrica de velocidad de movimiento del jugador.
+El jugador se mueve con WASD en ocho direcciones. El movimiento diagonal se normaliza para mantener la misma velocidad y las colisiones con muros y puertas limitan el desplazamiento.
 
 ### Armas
 
-El sistema de armas consiste en la obtención de las mismas al completar una sala de puzle o comprándolas en la tienda por una cierta cantidad de oro. El jugador ataca con ellas pulsando el clic izquierdo; si lo mantiene pulsado, el arma sigue atacando cada cierto tiempo determinado por la velocidad de ataque del jugador y dicha estadística del arma, realizando un daño concreto establecido por la métrica de ataque del jugador y la estadística propia del arma. La dirección del ataque o de los proyectiles disparados es hacia la ubicación del ratón (hover). El jugador lleva dos armas a la vez, una en la ranura cuerpo a cuerpo y otra en la de distancia, y alterna entre ellas con el clic derecho; solo el arma activa ataca. Al conseguir o comprar un arma que ya se ha adquirido previamente, aumenta su nivel (tier), hasta un máximo de 3, esto mejora sus estadísticas.
+Hay seis armas disponibles: Teclado mecánico, CPU, Cable HDMI, USB de comandos, Impresora portátil y Router Wi-Fi. Se empieza con un arma cuerpo a cuerpo y otra a distancia. El jugador puede equipar dos armas de cualquier tipo; solo la activa ataca. El clic izquierdo ataca apuntando hacia el ratón; mantenerlo pulsado repite el ataque. El clic derecho cambia de ranura. Las armas se consiguen en la sala inicial, al resolver correctamente el puzle o en la tienda. Comprar o recoger una copia de un arma equipada mejora su nivel hasta un máximo de 3 (cada nivel multiplica su daño por 1,25 y su velocidad de ataque por 1,2); si el arma ya está en nivel 3, la copia no se gasta. Recoger otra arma distinta cuando las dos ranuras están ocupadas sustituye la activa y deja la anterior en el suelo.
 
 ### Mejoras
 
-El sistema de mejoras consiste en la obtención de las mismas al completar una sala de combate, derrotando a todos los enemigos de dicha sala, o comprándolas en la tienda por una cierta cantidad de oro. Estas aumentan las estadísticas del jugador o también añaden otras ventajas para el mismo.
+Al despejar una sala de combate, el jugador elige una de tres mejoras distintas seleccionadas al azar. También puede comprar mejoras en la tienda o recogerlas si están en el suelo. Antivirus, Overclock y Turbo mejoran la vida, el daño y la velocidad de ataque; Licencia crackeada reduce los precios y Suerte puede duplicar las monedas obtenidas al derrotar enemigos.
 
 ### Vida
 
-El jugador tiene una estadística de vida máxima la cual puede ser aumentada mediante las mejoras de vida. Si el personaje recibe un ataque de un enemigo, pierde la cantidad de vida equivalente al ataque de dicho enemigo. Si la vida del jugador llega a 0, es derrotado y la partida acaba. Por otra parte, el jugador puede recuperar vida en las salas de recuperación, donde también se encuentra la tienda.
+Antivirus aumenta la vida máxima en 20 puntos y restaura la vida al nuevo máximo. La máquina de café de la tienda restaura toda la vida una sola vez por visita. Si la vida llega a cero, aparece la pantalla de derrota, que muestra hasta dónde ha llegado el jugador y le deja empezar una partida nueva o volver al menú.
 
 ### Combate
 
-En el combate con los enemigos, el jugador ataca con sus armas apuntando con el ratón y pulsando el clic izquierdo mientras se mueve tratando de esquivar los proyectiles/ataques de los enemigos. En función del arma del jugador este se deberá acercar para atacar cuerpo a cuerpo o alejarse y disparar a distancia. Los enemigos se comportan igual, acercándose al jugador para atacar si son enemigos cuerpo a cuerpo o manteniéndose a un rango determinado si son enemigos a distancia.
+En el combate con los enemigos, el jugador ataca con sus armas apuntando con el ratón y pulsando el clic izquierdo mientras se mueve tratando de esquivar los proyectiles/ataques de los enemigos. En función del arma del jugador este se deberá acercar para atacar cuerpo a cuerpo o alejarse y disparar a distancia. Los enemigos se comportan igual, acercándose al jugador para atacar si son enemigos cuerpo a cuerpo o manteniéndose a un rango determinado si son enemigos a distancia. Cada golpe cuerpo a cuerpo daña una sola vez a cada enemigo, y cada proyectil daña una sola vez a cada enemigo que atraviesa. Tras recibir daño, el jugador es invulnerable 0,8 segundos, así que varios golpes seguidos no lo matan de golpe.
 
 ### Tienda
 
-En la tienda el jugador puede comprar armas y mejoras mediante el pago de una cierta cantidad de oro. Dicho oro se obtiene al derrotar enemigos en la sala de combate y la cantidad de oro recogida se puede llegar a ver modificada por la mejora "Suerte". Hay 3 opciones posibles distribuidas entre todas las armas y mejoras disponibles en el juego. Se aplica el descuento adecuado en caso de poseer la mejora correspondiente.
+La tienda es una sala explorable visitada tras despejar cada nivel. En cada visita aparecen tres ofertas aleatorias entre armas y mejoras; las armas pueden ofrecerse como nuevas, recuperables o como mejora de nivel. El jugador interactúa con las ofertas, la máquina de café y los portales con E, y puede cambiar de arma con el clic derecho. En la esquina superior izquierda hay una máquina de café que restaura toda la vida una vez por visita. Si compra un arma con las dos ranuras llenas, el arma activa se queda en el suelo de la tienda y se puede volver a coger. Los enemigos derrotados dan una moneda; con Suerte existe un 50 % de probabilidad de recibir dos. Licencia crackeada reduce los precios.
+
+| Producto | Precio base |
+|---|---|
+| Arma de nivel 1 / 2 / 3 | 15 / 25 / 35 de oro |
+| Antivirus, Turbo, Suerte | 20 de oro |
+| Overclock | 22 de oro |
+| Licencia crackeada | 25 de oro |
+
+![Tienda con la máquina de café](<imagenes GDD/capturas de juego/shop.png>)
 
 ### Sistema de salas
 
-Cada vez que el jugador se adentra en una sala, esta se escoge aleatoriamente, ya sea de puzle o de combate. Sin embargo, cada 5 salas comunes (combate/puzle) la siguiente sala es una de tienda y recuperación de vida obligatoriamente. Como mínimo habrá 1 sala de puzle entre esas 5. Después de repetir este ciclo 3 veces, el jugador entra en la sala del jefe final.
+Cada nivel es un mapa distinto formado por salas conectadas mediante puentes, que se genera de forma procedural al empezarlo:
 
-![Sala clase](<imagenes GDD/salas/Sala clase.png>)
-![Sala lag](<imagenes GDD/salas/Sala lag.png>)
-![Sala suelo corrupto](<imagenes GDD/salas/Sala suelo corrupto.png>)
-![Sala tienda&vida](<imagenes GDD/salas/Sala tienda&vida.png>)
-![Sala PAzul](<imagenes GDD/salas/Sala PAzul.png>)
-![Sala cables](<imagenes GDD/salas/Sala cables.png>)
+- **Salas:** cada nivel contiene una sala de inicio y entre 5 y 7 salas adicionales. Se asigna una sala de puzle y las restantes son de combate; se eligen entre las salas disponibles del catálogo.
+- **Puentes:** cada sala se une con todas sus salas adyacentes (arriba, abajo, izquierda y derecha), por lo que puede tener entre 1 y 4 puentes. Siempre se puede llegar a todas las salas del nivel.
+- **Puertas:** los puentes de la sala inicial están abiertos. Al entrar en una sala de combate, sus accesos se cierran y vuelven a abrirse al despejarla.
+- **Oleadas:** los enemigos se activan al entrar en la sala. Las salas pueden tener una o dos oleadas; se consideran despejadas cuando se derrotan todos sus enemigos.
+
+Al despejar todas las salas, el jugador pasa a la tienda y después al siguiente nivel. Tras tres niveles se enfrenta al jefe final. Tanto la tienda como el jefe son escenarios aparte y no forman parte del mapa de salas.
+
+#### Salas creadas
+
+Todas las salas se diseñaron en Tiled. Las imágenes muestran cada mapa tal y como está en el juego, sin los enemigos ni los objetos, que se colocan al cargar la sala.
+
+**Salas de inicio** (una al azar por nivel; en ellas están las armas iniciales):
+
+| Aula | Laboratorio | Sala de estudio |
+|---|---|---|
+| <img src="imagenes%20GDD/salas/map_Sala_Inicio_01_Aula.png" width="250"> | <img src="imagenes%20GDD/salas/map_Sala_Inicio_02_Laboratorio.png" width="250"> | <img src="imagenes%20GDD/salas/map_Sala_Inicio_03_SalaEstudio.png" width="250"> |
+
+**Salas de combate** (diez salas; cada una tiene sus oleadas y sus obstáculos):
+
+| 01 · Aula del profesor | 02 · Campo minado (Pop-up) | 03 · Espiral (Bugs) |
+|---|---|---|
+| <img src="imagenes%20GDD/salas/map_Sala_01_Aula_Profesor.png" width="250"> | <img src="imagenes%20GDD/salas/map_Sala_02_CampoMinado_PopUp.png" width="250"> | <img src="imagenes%20GDD/salas/map_Sala_03_Espiral_Bugs.png" width="250"> |
+| **04 · Racks (Spambot)** | **05 · Almacén (Troyano)** | **06 · Pasillos (Pop-up)** |
+| <img src="imagenes%20GDD/salas/map_Sala_04_Racks_Spambot.png" width="250"> | <img src="imagenes%20GDD/salas/map_Sala_05_Almacen_Troyano.png" width="250"> | <img src="imagenes%20GDD/salas/map_Sala_06_Pasillos_PopUp.png" width="250"> |
+| **07 · Anillo (Profesor)** | **08 · Servidores** | **09 · Laboratorio (Troyano)** |
+| <img src="imagenes%20GDD/salas/map_Sala_07_Anillo_Profesor.png" width="250"> | <img src="imagenes%20GDD/salas/map_Sala_08_Servidores.png" width="250"> | <img src="imagenes%20GDD/salas/map_Sala_09_Laboratorio_Troyano.png" width="250"> |
+| **10 · Sala de estudio** | | |
+| <img src="imagenes%20GDD/salas/map_Sala_10_Estudio.png" width="250"> | | |
+
+**Sala de puzle, tienda y sala del jefe:**
+
+| Puzle (terminal) | Tienda | Jefe final (50 × 50 tiles) |
+|---|---|---|
+| <img src="imagenes%20GDD/salas/map_Sala_Puzle_01_Terminal.png" width="250"> | <img src="imagenes%20GDD/salas/map_Sala_Tienda.png" width="250"> | <img src="imagenes%20GDD/salas/map_Sala_Jefe_Final.png" width="250"> |
+
+Los primeros bocetos de las salas, anteriores a los mapas definitivos, se conservan en `imagenes GDD/salas/` (*Sala clase*, *Sala lag*, *Sala cables*...).
 
 ---
 
@@ -178,7 +214,7 @@ Cada vez que el jugador se adentra en una sala, esta se escoge aleatoriamente, y
 
 #### 5.1.1 Elementos comunes
 
-Todos los enemigos comparten las siguientes características: infligen daño al colisionar con el jugador, cuentan con una cantidad de vida propia y, al ser derrotados, pueden soltar algún tipo de recompensa (moneda u objeto). No existe fuego amigo entre enemigos: sus ataques y proyectiles solo afectan al jugador.
+Todos los enemigos tienen vida propia y pueden dañar al jugador mediante contacto, ataques o proyectiles, según su tipo. Al morir conceden una moneda (dos si se activa el efecto de Suerte). Sus ataques no dañan a otros enemigos.
 
 **Parámetros y detalles (Enemigos)**
 
@@ -194,16 +230,35 @@ Todos los enemigos comparten las siguientes características: infligen daño al 
 
 **Enemigos**
 
+| Sprite | Nombre | Descripción/Comportamiento | Valores en el juego |
+|---|---|---|---|
+| <img src="imagenes%20GDD/personaje%20y%20enemigos/sprite_bug.png" height="80"> | Bug | Persigue al jugador en línea recta y le muerde por contacto. Es el enemigo más rápido. | 100 HP · 10 de daño · velocidad 150 · 1,5 ataques/s |
+| <img src="imagenes%20GDD/personaje%20y%20enemigos/sprite_popup.png" height="80"> | Pop-up | Permanece oculto hasta que el jugador se acerca (300 u). Entonces aparece, le persigue y, al llegar a su lado, explota en área y muere. | 100 HP · 12,5 de daño · velocidad 150 · activación 300 · explosión 100 |
+| <img src="imagenes%20GDD/personaje%20y%20enemigos/sprite_trojan.png" height="80"> | Troyano | Camuflado como un objeto del entorno hasta que el jugador entra en su distancia de activación. Al activarse, persigue al jugador mirando hacia él y ataca por contacto. | 100 HP · 11,25 de daño · velocidad 100 · activación 150 · 1,25 ataques/s |
+| <img src="imagenes%20GDD/personaje%20y%20enemigos/sprite_spambot.png" height="80"> | Spambot | Se acerca hasta tener al jugador a su alcance, se para y le dispara proyectiles. | 100 HP · 10 de daño · velocidad 75 · alcance 200 · proyectil 150 · 1,5 ataques/s |
+| <img src="imagenes%20GDD/personaje%20y%20enemigos/sprite_corrupted_teacher.png" height="80"> | Profesor corrupto (élite) | Enemigo de mayor tamaño. Es el más lento, pero tiene mucha más vida que el resto. | 300 HP · 12,5 de daño · velocidad 50 · 1 ataque/s |
+
+En cada nivel normal después del primero, los enemigos ganan un 20 % de vida, un 10 % de daño, un 5 % de velocidad y un 10 % de velocidad de ataque por nivel.
+
+
+**Jefe final: The Daemon Process**
+
+El Profesor corrupto es solo un enemigo élite de las salas de combate; el jefe final es otro enemigo, el que se describe aquí.
+
 | Nombre | Descripción/Comportamiento | Métricas |
 |---|---|---|
-| Bug | Se mueve de forma errática por la sala, sin seguir una trayectoria fija hacia el jugador. Ataca únicamente por contacto. | Vida (baja), Daño (bajo), Velocidad (alta) |
-| Pop-up | Permanece oculto en la sala hasta que se manifiesta junto al jugador para ejecutar una explosión de área, muriendo inmediatamente después. | Vida (muy baja), Daño (alto), Alcance (medio) |
-| Troyano | Permanece inactivo, camuflado como un objeto del entorno, hasta que el jugador entra dentro de su distancia de activación. Al activarse, persigue al jugador y ataca por contacto. | Vida (media), Daño (medio), Velocidad (media), Distancia de activación (baja) |
-| Spambot | Mantiene una distancia respecto al jugador (su Alcance) y dispara ráfagas continuas de proyectiles débiles mientras permanece dentro de dicha distancia. | Vida (baja), Daño (bajo), Velocidad (baja), Velocidad de ataque (alta), Velocidad del proyectil (media), Alcance (alto) |
-| Profesor corrupto (élite) | Enemigo de mayor tamaño y presencia. Se desplaza más lento que el resto de enemigos comunes, pero compensa esta debilidad con mayor vida y mayor daño por contacto. | Vida (muy alta), Daño (alto), Velocidad (muy baja) |
+| The Daemon Process (jefe final) | Esqueleto de cuatro patas envuelto en fuego verde corrupto, con cráneo de carnero y un corazón que late dentro de la caja torácica. Persigue al jugador y alterna tres ataques: golpe con brazos que emergen bajo el jugador, embestida en línea recta hacia su posición y ondas de fuego que se expanden desde el corazón. | 3500 HP; contacto (15), golpe (25), embestida (30), onda (20) |
 
-![Enemigos](<imagenes GDD/personaje y enemigos/Enemigos.png>)
-![Enemigos](<imagenes GDD/personaje y enemigos/PopUpSpritesheet.png>)
+<img src="imagenes%20GDD/personaje%20y%20enemigos/sprite_boss.png" height="260" alt="The Daemon Process">
+
+- **Tamaño:** mide unas 4,5 veces lo que el jugador, para que se note que es el jefe.
+- **Ataques:** cada 2,2 segundos elige uno al azar, sin importar a qué distancia esté el jugador: embestida (40 %), brazos (40 %) u ondas de fuego (20 %). Si el jugador está muy cerca, la embestida sigue de largo hasta recorrer al menos 200 u, así que también hay que esquivarla de cerca.
+- **Sala:** es la única de 50 × 50 tiles. El jugador llega por un portal; primero aparece una oleada de 4 Bugs y 3 Spambots y, al derrotarla, aparece el jefe con 4 Bugs más. Mientras dura el combate se ve su barra de vida arriba.
+- **Final:** al derrotarlo se abre una grieta que lleva a la pantalla de victoria.
+
+| Golpe de brazos | Ondas de fuego |
+|---|---|
+| ![Brazos del jefe](<imagenes GDD/capturas de juego/boss_fight_arms.png>) | ![Ondas de fuego](<imagenes GDD/capturas de juego/boss_fight_rings.png>) |
 
 ### 5.2 Objetos
 
@@ -217,19 +272,25 @@ El jugador puede conseguir dos tipos de armas, una de cuerpo a cuerpo y otra a d
 
 | Nombre | Descripción | Métricas |
 |---|---|---|
-| Teclado mecánico (Espada) | Arma equilibrada que inflige una cantidad moderada de daño físico con una velocidad de ataque media, en la dirección hacia la que apunta el jugador. Ofrece un balance estándar entre daño y cadencia. | Daño (medio), Velocidad de ataque (media), Área de daño (media) |
-| Torre/CPU en llamas (Maza) | Arma pesada que inflige una cantidad elevada de daño físico con una velocidad de ataque lenta, en la dirección hacia la que apunta el jugador. Compensa su lentitud con un área de impacto mayor, ideal para golpear a varios enemigos agrupados. | Daño (alto), Velocidad de ataque (baja), Área de daño (alta) |
-| Cable Ethernet/HDMI (Látigo) | Arma tipo látigo que inflige daño físico rápidamente a un alcance medio, en la dirección hacia la que apunta el jugador. Sacrifica daño por impacto a cambio de mayor frecuencia de golpe y alcance, permitiendo golpear sin necesidad de acercarse tanto como con el resto de armas cuerpo a cuerpo. | Daño (bajo), Velocidad de ataque (alta), Área de daño (baja), Alcance (medio) |
+| Teclado mecánico (Espada) | Arma equilibrada que inflige una cantidad moderada de daño físico con una velocidad de ataque media, en la dirección hacia la que apunta el jugador. Ofrece un balance estándar entre daño y cadencia. | 25 de daño · 0,75 ataques/s · alcance 50 |
+| Torre/CPU en llamas (Maza) | Arma pesada que inflige una cantidad elevada de daño físico con una velocidad de ataque lenta, en la dirección hacia la que apunta el jugador. Compensa su lentitud con un área de impacto mayor, ideal para golpear a varios enemigos agrupados. | 33 de daño · 0,5 ataques/s · alcance 62,5 |
+| Cable Ethernet/HDMI (Látigo) | Arma tipo látigo que inflige daño físico rápidamente a un alcance medio, en la dirección hacia la que apunta el jugador. Sacrifica daño por impacto a cambio de mayor frecuencia de golpe y alcance, permitiendo golpear sin necesidad de acercarse tanto como con el resto de armas cuerpo a cuerpo. | 20 de daño · 3 ataques/s · alcance 100 |
 
 **A distancia:**
 
 | Nombre | Descripción | Métricas |
 |---|---|---|
-| USB de comandos (pistola) | Arma ligera que dispara "comandos" de forma rápida pero con un daño reducido por impacto, en la dirección hacia la que apunta el jugador. Ideal para mantener presión constante a corta-media distancia. | Daño, Velocidad de ataque (alta), Velocidad del proyectil, Alcance (medio) |
-| Impresora portátil (fusil de asalto) | Arma que dispara ráfagas de hojas afiladas con un daño moderado por impacto y una cadencia de disparo intermedia, en la dirección hacia la que apunta el jugador. Ofrece un equilibrio entre daño y frecuencia de ataque. | Daño (medio), Velocidad de ataque (media), Velocidad del proyectil, Alcance (medio-alto), Tamaño de ráfaga |
-| Router/antena Wi-Fi (escopeta) | Arma de disparo medio que lanza una onda de varios "paquetes de datos" en cono, provocando un daño elevado a corta y media distancia. El disparo se abre en abanico y puede impactar a varios enemigos a la vez, sacrificando precisión y alcance a cambio de potencia y área de efecto. | Daño (alto), Velocidad de ataque (baja), Velocidad del proyectil, Alcance (medio), Dispersión (alta), Penetración (baja) |
+| USB de comandos (pistola) | Arma ligera que dispara "comandos" de forma rápida pero con un daño reducido por impacto, en la dirección hacia la que apunta el jugador. Ideal para mantener presión constante a corta-media distancia. | 20 de daño · 1,5 ataques/s · alcance 150 · proyectil 300 · atraviesa 2 enemigos |
+| Impresora portátil (fusil de asalto) | Arma que dispara ráfagas de hojas afiladas con un daño moderado por impacto y una cadencia de disparo intermedia, en la dirección hacia la que apunta el jugador. Ofrece un equilibrio entre daño y frecuencia de ataque. | 25 de daño · 2 ataques/s · ráfaga de 3 · alcance 150 · proyectil 200 |
+| Router/antena Wi-Fi (escopeta) | Arma de disparo lento que lanza cinco "paquetes de datos" en abanico, separados unos 7°. Cerca del enemigo impactan casi todos; de lejos se abren y pueden alcanzar a varios enemigos a la vez. | 5 × 20 de daño · 0,5 ataques/s · alcance 175 · proyectil 200 |
 
-![Armas](<Assets/images/weapons/previews/preview_armas_suelo.gif>)
+El daño final de un arma es su daño más el daño extra del jugador (Overclock). Su velocidad de ataque se multiplica por la del jugador (Turbo).
+
+**Armas en el suelo y equipadas:**
+
+![Armas en el suelo](<assets/images/weapons/previews/preview_armas_suelo.gif>)
+![Armas cuerpo a cuerpo](<assets/images/weapons/previews/preview_cuerpo_a_cuerpo.gif>)
+![Armas a distancia](<assets/images/weapons/previews/preview_distancia.gif>)
 
 #### 5.2.2 Mejoras
 
@@ -243,17 +304,20 @@ Objetos que el jugador puede conseguir al derrotar a todos los enemigos de una s
 | Aumento de Daño | Daño por Ataque (DPA) | Cantidad que incrementa el daño base del jugador por cada mejora obtenida. |
 | Aumento de Velocidad de ataque | Ataques por Segundo (APS) | Cantidad que incrementa la velocidad de ataque del jugador por cada mejora obtenida. |
 | Reducción de precio | Porcentaje (%) | Porcentaje que reduce el precio de los objetos disponibles en la tienda. |
-| Probabilidad de oro extra | Porcentaje (%) | Probabilidad de obtener una cantidad adicional de oro cada vez que el jugador recoge oro. |
+| Probabilidad de duplicar las monedas | Porcentaje (%) | Probabilidad de recibir dos monedas en vez de una al derrotar un enemigo con Suerte. |
 
 **Tabla de mejoras**
 
 | Nombre | Descripción | Métricas |
 |---|---|---|
-| Antivirus | Aumenta la vida máxima del jugador. Si no tiene la vida al completo en el momento de obtenerla, recupera además la cantidad de vida aumentada. | Aumento de Vida máxima |
-| Overclock | Aumenta el daño base del jugador en una cantidad determinada. | Aumento de Daño |
-| Turbo | Aumenta la velocidad de ataque del jugador en una cantidad determinada. | Aumento de Velocidad de ataque |
-| Licencia crackeada | Reduce el precio de los objetos de la tienda (armas y mejoras) en un porcentaje concreto. | Reducción de precio |
-| Suerte (no acumulable) | Otorga al jugador una probabilidad de obtener una cantidad extra de oro cada vez que recoge oro, con un porcentaje de posibilidad determinado. | Probabilidad de oro extra |
+| Antivirus | Aumenta la vida máxima en 20 puntos y restaura la vida al nuevo máximo. | +20 HP |
+| Overclock | Aumenta el daño base del jugador. | +2 de daño |
+| Turbo | Incrementa la velocidad de ataque. | Multiplica por 1,04 |
+| Licencia crackeada | Reduce el precio de armas y mejoras; las adquisiciones acumulan el descuento hasta el límite establecido. | +5 % por mejora, máximo 50 % |
+| Suerte (no acumulable) | Al derrotar enemigos, ofrece un 50 % de probabilidad de recibir dos monedas en vez de una. Si ya se tiene, no vuelve a salir ni en la tienda ni al elegir recompensa. | Probabilidad de duplicar monedas: 50 % |
+
+
+![Elección de mejora al despejar una sala](<imagenes GDD/capturas de juego/rewards_menu.png>)
 
 ### 5.3 Obstáculos
 
@@ -263,10 +327,10 @@ Los obstáculos son elementos del entorno de cada sala que condicionan el movimi
 
 | Nombre | Descripción/Comportamiento | Métricas |
 |---|---|---|
-| Suelo corrupto | Zona del suelo que inflige daño continuo al jugador mientras permanece sobre ella. | Daño, Área de efecto |
-| Pantallazo azul (BSOD) | Zona que, al ser pisada, inmoviliza brevemente al jugador. | Duración de inmovilización, Área de efecto |
-| Cables sueltos | Obstáculo estático que no bloquea el paso: el jugador puede pasar por encima, pero recibe daño continuo mientras permanece sobre él. | Daño, Área de efecto |
-| Zona de lag | Zona que reduce la velocidad de movimiento del jugador mientras permanece dentro de ella. | Porcentaje de ralentización, Área de efecto |
+| Suelo corrupto | Zona del suelo que hace daño nada más pisarla y luego cada segundo mientras el jugador sigue encima. | 4 de daño por segundo |
+| Pantallazo azul (BSOD) | Pantalla del suelo que se enciende y se apaga. Si el jugador la pisa encendida, se queda inmovilizado un momento. | 1 s de inmovilización |
+| Cables sueltos | Obstáculo estático que no bloquea el paso: el jugador puede pasar por encima, pero recibe daño continuo mientras permanece sobre él (con un efecto de glitch en pantalla). | 5 de daño por segundo |
+| Zona de lag | Zona que ralentiza al jugador mientras está dentro; al salir recupera su velocidad. | Velocidad al 40 % |
 
 ![Obstáculos](<imagenes GDD/obstáculos y armas/preview_traps.gif>)
 
@@ -281,11 +345,17 @@ Los obstáculos son elementos del entorno de cada sala que condicionan el movimi
 
 ### 5.4 Niveles
 
-El juego se estructura en salas conectadas entre sí, agrupadas por zonas temáticas correspondientes a distintas áreas de la facultad (aulas, laboratorios, biblioteca, sala de servidores...), a modo de bloques progresivos de dificultad creciente. Cada bloque culmina en una sala de mayor desafío antes de dar paso al siguiente.
+El juego se estructura en niveles formados por salas conectadas entre sí mediante puentes, con una dificultad creciente de un nivel al siguiente. Las salas representan distintas áreas de la facultad (aulas, laboratorios, sala de estudio, sala de servidores...), pero cada nivel mezcla salas de todo el catálogo: no hay un nivel por zona temática.
 
-En el transcurso del juego habrá un total de 3 ciclos de salas con 5 salas en cada ciclo, mínimo 1 de estas 5 será un puzle y además la última sala es obligatoriamente una de tienda y recuperación de vida. Después de estos 3 ciclos se enfrentará el jugador al jefe final.
+El juego tiene tres niveles normales y, después, una sala independiente para el jefe. Cada nivel contiene una sala de inicio y entre cinco y siete salas adicionales: exactamente una de puzle y el resto de combate. Al despejar todas las salas, aparece el portal a la tienda; tras la tienda del tercer nivel, se accede al jefe final.
 
-El tamaño del jugador es de 2 unidades y cada unidad es de 64x64 pixeles.
+El mapa de cada nivel se genera en tres pasos sobre una matriz, partiendo de la sala de inicio en el centro:
+
+1. Se crea una matriz de 17 × 17 celdas, que representa una cuadrícula lógica de 9 × 9 ubicaciones posibles para salas.
+2. Se colocan las salas una a una, cada una junto a una sala ya colocada, elegida al azar.
+3. Se coloca un puente entre cada par de salas adyacentes.
+
+Todas las salas normales miden 25 × 25 tiles de 32 × 32 píxeles. La sala del jefe ocupa 50 × 50 tiles. La dificultad de los enemigos escala en los niveles normales posteriores.
 
 ---
 
@@ -293,7 +363,7 @@ El tamaño del jugador es de 2 unidades y cada unidad es de 64x64 pixeles.
 
 ### 6.1 Cámara
 
-Cámara ortográfica que sigue al jugador en todo momento. De esta forma, pese a que abarca bastante espacio, sigue sin ser suficiente como para que el jugador sea completamente consciente de todos los elementos presentes en la escena. Al superar un ciclo, la cámara realiza una transición para así evitar la sensación de brusquedad.
+La cámara sigue al jugador y queda limitada a los límites del nivel. Al cambiar de nivel, se crea el mapa siguiente y se restaura el estado conservado del jugador; no hay una transición de cámara entre mapas.
 
 ### 6.2 HUD
 
@@ -303,71 +373,51 @@ El HUD se mantiene mínimo y pegado a las esquinas, dejando el centro de la pant
 
 | Elemento | Ubicación | Comportamiento |
 |---|---|---|
-| Vida | Esquina superior izquierda | Contenedores de vida representados como iconos de batería/chips, que se vacían progresivamente al recibir daño. |
-| Oro | Bajo la vida, esquina superior izquierda | Contador numérico con icono; se incrementa al recoger oro. |
-| Armas equipadas | Esquina inferior izquierda | Dos ranuras (cuerpo a cuerpo y a distancia) con el icono del arma equipada; la ranura activa se resalta con mayor opacidad, y se indica el nivel (tier) actual del arma (hasta 3). |
-| Mejoras obtenidas | Franja inferior izquierda, junto a las armas | Fila de iconos pequeños con las mejoras acumuladas durante la partida. |
+| Vida | Esquina superior izquierda | Batería con diez segmentos que refleja la proporción de vida restante y cambia de color cuando queda poca vida. |
+| Oro | Esquina inferior derecha | Contador con icono de moneda, actualizado al obtener o gastar oro. |
+| Armas equipadas | Esquina inferior izquierda | Dos ranuras con el arma y su nivel; la activa se distingue visualmente. |
+| Mejoras obtenidas | Lateral derecho | Iconos de las mejoras recogidas o compradas. |
 | Barra de vida del jefe | Franja superior centrada | Visible únicamente durante el enfrentamiento final, junto al nombre del jefe. |
 
-**Interfaz contextual de interacción:** cuando el jugador se encuentra dentro del radio de detección de una entidad interactuable (arma en el suelo, terminal de puzzle, etc.), se muestra un pequeño prompt flotante justo encima del personaje, indicando la tecla y la acción disponible (por ejemplo, *"E: Recoger arma"* o *"E: Iniciar puzzle"*). Este elemento no ocupa una posición fija del HUD, sino que aparece y desaparece dinámicamente según la mecánica de Interacción (véase 4. Mecánicas).
+**Indicador contextual de interacción:** al acercarse a un arma, mejora, terminal o portal, aparece sobre el objeto un icono animado que indica que puede interactuarse con E. El aviso desaparece al alejarse.
 
 **Retroalimentación visual (sin ocupar HUD fijo):**
 
-- Viñeta roja en los bordes de la pantalla y breve parpadeo del sprite al recibir daño.
-- Números o destellos de daño sobre los enemigos impactados, para hacer legible la diferencia entre armas.
-- Indicadores de aviso en el suelo (áreas marcadas antes del impacto) para los ataques de área del jefe y del Pop-up.
+- Efecto de glitch en la batería al recibir daño y avisos visuales cuando la vida está baja.
+- Efectos de impacto y animaciones para ataques, aparición y muerte de entidades.
+- Efectos legibles para los ataques del jefe, incluidos los brazos y las ondas de fuego.
 
 ### 6.3 Menús
 
-Todos los menús mantienen la estética de terminal/sistema operativo corrupto: fuente monoespaciada, marcos de ventana tipo escritorio antiguo y pequeños glitches en las transiciones, en la línea de *Undertale*.
+Las escenas mantienen una estética informática de pixel art, con efectos de glitch, tipografía del proyecto y sonidos de interfaz.
 
-**Menú principal:**
+**Menús y pantallas implementados:**
 
-- Jugar (inicia una nueva partida en la sala inicial).
-- Controles (esquema de teclado/ratón y mando).
-- Opciones (volumen de música y efectos, resolución, sacudida de cámara activable).
-- Créditos.
-- Salir.
+- **Menú principal:** permite iniciar una partida o acceder a los créditos.
+- **Pausa (Tab):** superpone el menú sobre la partida o la tienda y ofrece continuar, reiniciar desde el primer nivel o volver al menú principal.
+- **Derrota:** aparece al morir. Usa el mismo panel que la victoria, en rojo, con el nivel alcanzado, el tiempo, los enemigos derrotados, el oro y las armas. Permite empezar una partida nueva (Enter) o volver al menú principal (Esc).
+- **Victoria:** al derrotar al jefe, la grieta lleva a una pantalla de victoria con el tiempo de partida, los enemigos derrotados, el oro, las mejoras y las armas con su nivel. Desde ella se pasa a los créditos o al menú principal.
+- **Créditos:** los créditos suben solos (manteniendo Espacio van más rápido) y se puede volver al menú en cualquier momento.
+- **Tienda:** es una sala explorable. El jugador se mueve con WASD, cambia de arma con el clic derecho e interactúa con E para consultar y adquirir cualquiera de las tres ofertas, recoger las armas que haya soltado, usar una vez la máquina de café para curarse o entrar en el portal de salida.
+- **Puzle:** se muestra como una escena superpuesta que pausa la partida. Presenta una pregunta y tres respuestas seleccionables con ratón. La respuesta se indica visualmente; al cerrar el panel, la terminal se desactiva y abre las conexiones de la sala. Si la respuesta es correcta, aparece un arma aleatoria. Hay 20 preguntas distintas.
 
-> *[Boceto: pantalla negra con un recuadro grande etiquetado "ARTE" y, debajo, cinco botones: JUGAR, CONTROLES, OPCIONES, CRÉDITOS, SALIR.]*
-
-**Menú de pausa** (tecla Esc / botón Start). Detiene el juego y muestra: Reanudar, Controles, Opciones, Abandonar partida. Puede incluir además una pestaña con las mejoras obtenidas y las estadísticas actuales del personaje, a modo de hoja de personaje.
-
-> *[Boceto: pantalla negra con cinco botones apilados: REANUDAR, ESTADÍSTICAS, CONTROLES, OPCIONES, ABANDONAR PARTIDA.]*
-
-**Pantalla de derrota.** Aparece al llegar la vida del jugador a 0, con un texto temático (por ejemplo, *"404: Not Found"*), un resumen de la partida (salas superadas, enemigos derrotados, mejoras conseguidas) y las opciones Reintentar y Volver al menú principal.
-
-> *[Boceto: fondo azul claro con el título "404: PLAYER NOT FOUND" y los botones "Reintentar" y "Rendirse".]*
-
-**Pantalla de victoria.** Aparece tras derrotar al jefe final, con un resumen equivalente de la partida y las opciones Volver al menú principal y Salir.
-
-> *[Boceto: fondo azul claro con el título "302: Win Found", un recuadro con "Kills / Monedas Gastadas / Mejoras / Tiempo" y los botones "Volver al Menú" y "Salir".]*
-
-**HUD:** El HUD se distribuye en las esquinas de la pantalla, dejando el centro libre para el combate. La vida se muestra arriba a la izquierda mediante viales que se vacían al recibir daño. Las armas equipadas se sitúan abajo a la izquierda, con un icono por ranura. Las mejoras obtenidas se agrupan abajo a la derecha, en un icono resumen con acceso a su listado.
-
-> *[Boceto: viales de vida arriba a la izquierda, iconos de espada y pistola abajo a la izquierda, e icono de oro con botón "Mejoras" abajo a la derecha.]*
-
-**Menú de tienda:** Se abre al entrar en una sala de tienda, deteniendo el desplazamiento libre del personaje mientras permanece activa. Muestra la cantidad de oro disponible y presenta tres opciones de compra de mejoras de armas y tres de mejoras, disponibles junto con sus precios, permitiendo al jugador confirmar o cancelar cada adquisición individualmente. La pantalla no bloquea el acceso a la fuente de recuperación de vida de la misma sala, y se cierra automáticamente al abandonar la zona de la tienda o al salir de la sala.
-
-> *[Boceto: marco con título "TIENDA", contador "MONEDAS", una fila de tres ranuras ARMA 1–3 y otra de tres ranuras MEJORA 1–3.]*
-
-**HUD puzle:** Se abre al interactuar con la terminal de una sala de puzzle (tecla E), sustituyendo temporalmente la vista de la sala. Presenta el problema informático propuesto, junto con las opciones. Al completarlo con éxito, el jugador obtiene un arma al azar y la pantalla se cierra, abriéndose la puerta de salida de la sala.
-
-> *[Boceto: recuadro "PROBLEMA" arriba y, debajo, botones OPCIÓN 1, OPCIÓN 2, OPCIÓN 3 y "…".]*
+| Menú principal | Pausa |
+|---|---|
+| ![Menú principal](<imagenes GDD/capturas de juego/main_menu.png>) | ![Pausa](<imagenes GDD/capturas de juego/pause_menu.png>) |
+| **Terminal de puzle** | **Pregunta del puzle** |
+| ![Sala de puzle](<imagenes GDD/capturas de juego/puzzle_room.png>) | ![Pregunta](<imagenes GDD/capturas de juego/puzzle_menu.png>) |
+| **Victoria** | **Derrota** |
+| ![Victoria](<imagenes GDD/capturas de juego/victory.png>) | ![Derrota](<imagenes GDD/capturas de juego/defeat_menu.png>) |
+| **Créditos** | |
+| ![Créditos](<imagenes GDD/capturas de juego/credits.png>) | |
 
 ---
 
 ## 7 Experiencia de Juego
 
-Un ejemplo de experiencia de juego sería el siguiente:
+El jugador comienza en una sala inicial con un arma cuerpo a cuerpo y otra a distancia. Explora el mapa generado y, al entrar en una sala de combate, se cierran los accesos mientras afronta una o dos oleadas entre obstáculos. Al despejarla elige una de tres mejoras y puede continuar por las conexiones abiertas. En la sala de puzle responde una pregunta de conocimientos de programación; acertar genera un arma, y tanto si acierta como si falla la terminal queda usada y se abren los puentes.
 
-El jugador inicia la partida, apareciendo en una sala inicial con dos armas diferentes: una cuerpo a cuerpo y otra a distancia. Sin ningún desafío al que enfrentarse, avanza a la siguiente sala.
-
-El jugador accede a la siguiente sala en la que se encuentra a una serie de enemigos que tratan de acabar con él. Esta, así mismo, cuenta con una serie de obstáculos que el jugador sortea mientras lucha contra los enemigos y los derrota poco a poco usando sus armas. El jugador recibe daño en el proceso, ya sea al entrar en contacto con un enemigo cuerpo a cuerpo o con el proyectil de uno a distancia. Una vez ha derrotado a todos, el jugador escoge una de entre tres mejoras que se le ofrecen, la que más le conviene, y avanza a la siguiente sala.
-
-En dicha sala, el proceso se repite (derrota a los enemigos, sufre un poco de daño y obtiene una mejora. La siguiente sala, sin embargo, le lleva a una sala con un puzzle de programación que el jugador supera para obtener un arma al azar.
-
-Así el jugador avanza de sala en sala (algunas de combate y otras de puzzles) hasta llegar a una sala con una fuente que le recupera la vida perdida y una tienda que le permite comprar ciertas mejoras y niveles de arma. Este ciclo se repite varias veces hasta que finalmente llega al enfrentamiento final. En todo el recorrido el jugador ha obtenido varias mejoras y armas que le hacen avanzar con seguridad. Así, el enfrentamiento empieza y el jugador hace uso de todo lo aprendido en el recorrido: usa sus armas de forma estratégica, evita los obstáculos y analiza los patrones del jefe para evitar en la medida de lo posible sus ataques, modificando su plan de ataque repetidas veces. Así, de manera estratégica, logra derrotar al jefe final y acabar la partida victorioso.
+Al despejar todas las salas, aparece un portal que lleva a la tienda. Allí el jugador puede comprar una de tres ofertas, recuperar toda su vida una vez y salir hacia el siguiente nivel. El progreso (vida, oro, armas y mejoras) se conserva entre los tres niveles. Después de la tercera tienda, el portal lleva a la sala de The Daemon Process. El jefe combina el golpe de brazos, la embestida y los anillos de fuego; al derrotarlo, el jugador ve el resumen de su partida en la pantalla de victoria y después los créditos. Si muere durante la partida, la pantalla de derrota le enseña el nivel al que ha llegado y lo que llevaba, y puede empezar una partida nueva o regresar al menú.
 
 ---
 
@@ -399,7 +449,7 @@ El límite impuesto a las armas que puede llevar el jugador también destaca en 
 
 ### 8.4 Vida
 
-Durante los combates, el daño recibido por el jugador no se recupera de ninguna forma. Las mejoras de aumento de vida, incrementan el valor de la vida máxima así como el actual, sin embargo, no llegan a regenerar el valor de vida perdido en los combates. De esta forma, la fuente de recuperación de vida se mantiene como la única forma de regenerar vida. Esta escasez de métodos busca incentivar al jugador a tener más precaución con los enemigos y los obstáculos. Estos últimos no solo suponen un riesgo para la vida del jugador, sino que también cuentan con distintos efectos secundarios que el jugador tendrá que tener en cuenta a la hora de desplazarse por la sala.
+La vida perdida no se regenera durante el combate. Antivirus restaura la vida al nuevo máximo, y la máquina de café de la tienda cura por completo una vez por visita. Esta limitación incentiva a evitar enemigos y obstáculos, que además de daño pueden inmovilizar o ralentizar al jugador.
 
 ### 8.5 Estrategias detectadas
 
@@ -415,45 +465,38 @@ Todos estos estilos requieren un estado de alerta constante en los combates y an
 
 ## 9 Estética y contenido
 
-La estética no está fijada por completo y está sujeta a cambios.
+La dirección artística definida para el proyecto se ha llevado a los recursos gráficos y de interfaz incluidos en la versión final.
 
 ### 9.1 Dirección artística
 
-Pixel art 2D en vista cenital, con sprites trabajados sobre un tileset; personaje de 1-1,5 tiles, pantallas de 32 tiles (valores de referencia, sujetos a ajuste). El tono buscado es el de terror con humor: una facultad reconocible (pupitres, proyectores, pizarras, torres de servidores) pero degradada y contaminada por lo digital.
+Pixel art 2D con perspectiva cenital y salas construidas sobre tilesets. El tono combina terror y humor: una facultad reconocible (aulas, laboratorios, puestos de estudio y servidores) degradada y contaminada por lo digital.
 
 La suciedad y lo orgánico-repulsivo se toman de *The Binding of Isaac*, mientras que de *Hades* se toma la legibilidad: por muy cargada que esté la sala, el jugador, los enemigos y los proyectiles deben distinguirse de un vistazo. Esto se traduce en fondos de contraste bajo y desaturado frente a personajes y proyectiles de contraste alto.
 
-Paleta propuesta: base oscura de grises azulados y morados (pasillos, aulas apagadas) con acentos de verde fósforo de terminal, magenta y rojo de error para todo lo peligroso.
+La paleta aplicada combina fondos oscuros con acentos de verde fósforo, cian, magenta y rojo de error.
 
-Regla de color funcional: todo lo que daña al jugador se dibuja en tonos cálidos (rojo/naranja) y todo lo que le beneficia en tonos fríos o verdes — mismo criterio empleado en *Dead Cells* para mantener la claridad en pantalla.
+La lectura de amenazas se apoya en el contraste entre el escenario y los personajes, proyectiles y efectos. Los colores no siguen una regla única por tipo de efecto: por ejemplo, el fuego verde del jefe también es peligroso.
 
-### 9.2 Necesidades de arte
+### 9.2 Contenido gráfico
 
-- **Jugador:** sprite de **E** con animaciones de idle, caminar en 4 direcciones, ataque cuerpo a cuerpo, disparo, recibir daño y muerte.
-- **Enemigos:** Bug, Pop-up (incluye animación de aparición y explosión), Troyano (forma camuflada y forma activa), Spam-bot y Profesor corrupto; cada uno con idle, movimiento, ataque y muerte.
-- **Jefe final:** sprite de mayor tamaño con un set de animaciones por ataque, pendiente de definir junto al propio diseño del jefe.
-- **Tilesets:** uno por zona temática (aulas, laboratorios, biblioteca, sala de servidores), con variantes de suelo, paredes y puertas (abierta/cerrada/especial).
-- **Props:** pupitres, sillas, ordenadores, estanterías, cables, racks y pizarras; algunos deben ser coherentes con el camuflaje del Troyano.
-- **Obstáculos:** Suelo corrupto (animado), Pantallazo azul, Cables sueltos y Zona de lag, todos con lectura visual inmediata de su área de efecto.
-- **Objetos:** iconos de las seis armas y del conjunto de mejoras, más sus sprites en el suelo.
-- **Interfaz:** iconos de vida, oro, armas y mejoras; marcos y tipografía monoespaciada de los menús; icono/prompt contextual de interacción (tecla + acción) mostrado sobre el personaje al detectar una entidad interactuable.
+La versión final incluye sprites y animaciones para el jugador, los cinco enemigos comunes y The Daemon Process, además de los efectos de sus ataques. Incluye seis armas equipadas y sus objetos recogibles, las cinco mejoras, obstáculos, efectos de aparición, tilesets y mapas de salas, y recursos para el HUD, los menús, la tienda, los portales y los puzles. El detalle de recursos y su organización está recogido en [assets.md](assets.md).
 
 ### 9.3 Música
 
-Banda sonora electrónica que mezcla chiptune con sintetizadores oscuros, de manera que la ambientación universitaria y la infernal convivan. Se plantean las siguientes piezas:
+Banda sonora electrónica de sintetizadores que acompaña el menú, la exploración, el combate y los puzles. La implementación incluye:
 
-- **Menú principal:** tema atmosférico y pausado, con zumbido de ventilador de ordenador de fondo.
-- **Exploración:** tema ambiental de baja intensidad que suena en salas ya despejadas y pasillos.
-- **Combate:** tema de mayor ritmo y percusión que arranca al cerrarse las puertas de una sala y se corta al derrotar al último enemigo. La transición dinámica entre la capa de exploración y la de combate es un recurso característico de *Hades*, y refuerza el ritmo del core loop.
-- **Salas de puzzle:** variante más tranquila y curiosa, sin percusión agresiva.
-- **Jefe final:** tema propio, más largo y con estructura marcada.
-- **Victoria y derrota:** dos piezas breves de cierre.
+- **Menú principal:** `mainMenuMusic`.
+- **Exploración y tienda:** `mainGameMusic`.
+- **Combate:** `combatMusic`, que sustituye a la música de exploración durante las oleadas.
+- **Puzles:** `puzzleMusic`.
+
+No hay temas independientes para el jefe, la victoria o la derrota.
 
 ### 9.4 Efectos de sonido
 
-El audio es clave para que las armas informáticas resulten reconocibles y satisfactorias; cada una debería sonar a lo que es antes que a un arma genérica.
+El proyecto incluye efectos de sonido para las interacciones principales:
 
-1. **Jugador:** pasos según la superficie, daño recibido, muerte, recogida de objetos y de monedas, y confirmación sonora al interactuar (recoger arma / iniciar puzzle).
+1. **Jugador:** pasos, daño recibido, muerte, recogida de objetos y monedas, y confirmación sonora al interactuar.
 2. **Armas cuerpo a cuerpo:** teclas de teclado mecánico al golpear, impacto pesado y chisporroteo de fuego en la Torre/CPU, chasquido de látigo del Cable Ethernet/HDMI.
 3. **Armas a distancia:** pitido de transmisión del Router/antena Wi-Fi, alimentación de papel de la Impresora portátil, tono de confirmación del USB de comandos.
 4. **Enemigos:** zumbido errático del Bug, campanilla de notificación del Pop-up antes de explotar, sonido de activación del Troyano al ser descubierto, ruido de módem del Spam-bot, gruñido distorsionado del Profesor corrupto.
@@ -462,7 +505,45 @@ El audio es clave para que las armas informáticas resulten reconocibles y satis
 
 ---
 
-## 10 Referencias
+## 10 Estado de la implementación
+
+Comparación entre lo que se planteó en el diseño y lo que tiene la versión actual del juego.
+
+### 10.1 Implementado
+
+- Tres niveles generados de forma procedural (entre 5 y 7 salas, con una de puzle) y la sala del jefe final.
+- 16 mapas de sala hechos en Tiled: 3 salas de inicio, 10 de combate, 1 de puzle, la tienda y la sala del jefe, unidos por puentes horizontales y verticales.
+- El jugador con movimiento en ocho direcciones, dos ranuras de arma, cambio de arma con clic derecho e invulnerabilidad tras recibir daño.
+- Las seis armas (tres cuerpo a cuerpo y tres a distancia), con niveles del 1 al 3.
+- Las cinco mejoras y el menú para elegir una de tres al despejar una sala.
+- Los cinco enemigos comunes, con oleadas por sala y dificultad que sube en cada nivel.
+- El jefe final, The Daemon Process, con tres ataques, barra de vida y entrada por portal.
+- Los cuatro obstáculos.
+- La sala de puzle con 20 preguntas de C++, POO y SDL; si se acierta, aparece un arma.
+- La tienda explorable: tres ofertas por visita, máquina de café para curarse, cambio de armas y armas soltadas en el suelo.
+- Menú principal, pausa, derrota y victoria (las dos con el resumen de la partida en un panel de terminal) y créditos.
+- HUD con batería de vida, oro, armas, mejoras y barra del jefe.
+- Música para el menú, la exploración, el combate y los puzles, y efectos de sonido para casi todas las acciones.
+
+### 10.2 Cambios respecto al diseño original
+
+- **Fuente → máquina de café:** la curación de la tienda pasó de ser una fuente a una máquina de café, más acorde con la facultad.
+- **Bug:** en el diseño se movía de forma errática; en el juego persigue al jugador en línea recta, porque así se lee mejor qué hace.
+- **Spambot:** en vez de mantener la distancia retrocediendo, se acerca hasta tener al jugador a su alcance y se para a disparar.
+- **Router:** dispara cinco proyectiles de 20 de daño en abanico, en lugar de proyectiles de daño completo, para que no sea mucho más fuerte que las demás armas de cerca.
+- **Final del juego:** se añadió una pantalla de victoria con el resumen de la partida antes de los créditos.
+- **Pantalla de derrota:** al principio era un texto «GAME OVER» con dos botones; ahora usa el mismo panel que la victoria, en rojo, con el resumen de la partida y atajos de teclado (Enter y Esc).
+
+### 10.3 No implementado
+
+- **Niveles por zonas temáticas:** cada nivel mezcla salas de todo el catálogo; no hay un nivel de aulas, otro de laboratorios, etc. La biblioteca no llegó a hacerse.
+- **Distancia de activación en todos los enemigos:** solo la usan el Troyano y el Pop-up; el resto se activa al entrar en la sala.
+- **Música propia** para el jefe, la victoria o la derrota.
+- **Más salas de puzle:** solo hay un mapa de puzle; lo que cambia es la pregunta.
+
+---
+
+## 11 Referencias
 
 - ***The Binding of Isaac* (2011)** – Inspiración principal para el gameplay y referencia principal de composición de sala, sprites sucios y legibilidad del combate.
 - ***Hades* (2020)** – Referencia de telegrafía de ataques, retroalimentación de impacto y música dinámica por capas.

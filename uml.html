@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>404 Faculty Not Found · Diagrama UML</title>
+    <style>
+        html, body {
+            margin: 0;
+            height: 100%;
+            background: #0d0912;
+            color: #e9e4f2;
+            font-family: "Share Tech Mono", "Courier New", monospace;
+            overflow: hidden;
+        }
+
+        /* Barra superior con los botones de zoom */
+        #toolbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: #0a0f1f;
+            border-bottom: 1px solid #19e3ff;
+            z-index: 10;
+        }
+
+        #toolbar h1 {
+            margin: 0 16px 0 0;
+            font-size: 16px;
+            color: #5dff3a;
+        }
+
+        #toolbar button {
+            min-width: 36px;
+            padding: 4px 10px;
+            background: #151a2e;
+            color: #e9e4f2;
+            border: 1px solid #19e3ff;
+            font-family: inherit;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        #toolbar button:hover {
+            background: #19e3ff;
+            color: #0d0912;
+        }
+
+        #toolbar .hint {
+            margin-left: auto;
+            color: #a79fb8;
+            font-size: 13px;
+        }
+
+        /* Zona donde se dibuja el diagrama */
+        #diagram {
+            position: absolute;
+            top: 48px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: #ffffff;
+        }
+
+        #diagram svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        #message {
+            padding: 24px;
+            color: #0d0912;
+        }
+    </style>
+</head>
+<body>
+    <div id="toolbar">
+        <h1>Diagrama UML</h1>
+        <button id="zoomIn" title="Acercar">+</button>
+        <button id="zoomOut" title="Alejar">−</button>
+        <button id="fit" title="Ver el diagrama entero">Ajustar</button>
+        <button id="reset" title="Volver al tamaño inicial">Reiniciar</button>
+        <span class="hint">Rueda del ratón: zoom · Arrastrar: mover</span>
+    </div>
+    <div id="diagram"><p id="message">Cargando el diagrama...</p></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js"></script>
+    <script type="module">
+        import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+
+        const container = document.getElementById("diagram");
+        const message = document.getElementById("message");
+
+        // Saca de architecture.md el bloque del diagrama UML completo,
+        // así el diagrama solo se escribe en un sitio
+        function extractDiagram(markdown) {
+            const sectionStart = markdown.indexOf("## Diagrama UML completo");
+            if (sectionStart === -1) {
+                return null;
+            }
+
+            const blockStart = markdown.indexOf("```mermaid", sectionStart);
+            const codeStart = markdown.indexOf("\n", blockStart) + 1;
+            const blockEnd = markdown.indexOf("```", codeStart);
+            if (blockStart === -1 || blockEnd === -1) {
+                return null;
+            }
+
+            return markdown.substring(codeStart, blockEnd);
+        }
+
+        async function showDiagram() {
+            let markdown;
+            try {
+                const response = await fetch("architecture.md");
+                markdown = await response.text();
+            } catch (error) {
+                // fetch no funciona si se abre el archivo con doble clic (file://)
+                message.textContent = "No se pudo leer architecture.md. Abre esta página desde un servidor "
+                    + "(por ejemplo Live Server de VS Code o GitHub Pages), no con doble clic.";
+                return;
+            }
+
+            const code = extractDiagram(markdown);
+            if (code === null) {
+                message.textContent = "No se encontró la sección \"Diagrama UML completo\" en architecture.md.";
+                return;
+            }
+
+            mermaid.initialize({
+                startOnLoad: false,
+                maxTextSize: 200000,
+                class: { useMaxWidth: false }
+            });
+
+            const result = await mermaid.render("umlDiagram", code);
+            container.innerHTML = result.svg;
+
+            const svg = container.querySelector("svg");
+            svg.removeAttribute("style");
+            svg.setAttribute("width", "100%");
+            svg.setAttribute("height", "100%");
+
+            // Activa el zoom con la rueda y el arrastre con el ratón
+            const panZoom = svgPanZoom(svg, {
+                zoomEnabled: true,
+                panEnabled: true,
+                controlIconsEnabled: false,
+                fit: true,
+                center: true,
+                minZoom: 0.1,
+                maxZoom: 20,
+                zoomScaleSensitivity: 0.3
+            });
+
+            document.getElementById("zoomIn").addEventListener("click", () => panZoom.zoomIn());
+            document.getElementById("zoomOut").addEventListener("click", () => panZoom.zoomOut());
+            document.getElementById("fit").addEventListener("click", () => {
+                panZoom.fit();
+                panZoom.center();
+            });
+            document.getElementById("reset").addEventListener("click", () => panZoom.reset());
+
+            // Si cambia el tamaño de la ventana, se vuelve a ajustar
+            window.addEventListener("resize", () => {
+                panZoom.resize();
+                panZoom.fit();
+                panZoom.center();
+            });
+        }
+
+        showDiagram();
+    </script>
+</body>
+</html>

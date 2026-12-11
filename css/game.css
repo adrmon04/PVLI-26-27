@@ -489,6 +489,483 @@ a:hover {
 	image-rendering: pixelated;
 }
 
+/* Contenedor de los DOMElement de Phaser (HTML encima del canvas).
+   #gameCanvas centra el canvas con grid. El contenedor va en la misma celda y se escala desde su centro,
+   así queda justo encima del canvas (Phaser lo escala desde la esquina de arriba a la izquierda) */
+#gameCanvas {
+	/* Una sola celda del tamaño del hueco: así el contenedor (854x480 antes de escalar) no la agranda */
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1fr);
+}
+
+#gameCanvas > canvas,
+#gameCanvas > div {
+	grid-area: 1 / 1;
+}
+
+#gameCanvas > div {
+	position: relative !important;
+	/* Por encima del canvas (z-index 1): Phaser mete el contenedor antes que el canvas en la página */
+	z-index: 2;
+	transform-origin: center center !important;
+}
+
+/* ---------- Carta de la tienda (DOMElement de Phaser) ----------
+   Las medidas están en píxeles del juego (854x480): Phaser escala el contenedor con el canvas */
+.shop-card {
+	position: relative;
+	width: 260px;
+	height: 78px;
+	padding: 8px 12px 7px;
+	display: flex;
+	flex-direction: column;
+	font-family: var(--font-term);
+	color: var(--ice);
+	background:
+		repeating-linear-gradient(to bottom, transparent 0 3px, rgba(255, 255, 255, 0.02) 3px 4px),
+		linear-gradient(180deg, rgba(10, 15, 31, 0.97), rgba(7, 10, 22, 0.97));
+	border: 1px solid var(--phosphor);
+	box-shadow: inset 0 0 14px rgba(93, 255, 58, 0.12);
+	clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px),
+		calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+}
+
+/* Línea de neón arriba, como los paneles de la página */
+.shop-card::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: 10px;
+	width: 45%;
+	height: 2px;
+	background: linear-gradient(90deg, var(--cyan), transparent);
+}
+
+.shop-card__top {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+}
+
+.shop-card__category {
+	font-size: 8px;
+	letter-spacing: 0.08em;
+	color: var(--cyan);
+}
+
+.shop-card__price {
+	font-size: 12px;
+	color: var(--phosphor);
+	text-shadow: 0 0 6px rgba(93, 255, 58, 0.45);
+}
+
+.shop-card__title {
+	margin-top: 1px;
+	font-size: 11px;
+	color: var(--ice);
+}
+
+.shop-card__description {
+	flex: 1;
+	margin-top: 2px;
+	font-size: 8px;
+	line-height: 1.25;
+	color: var(--muted);
+}
+
+.shop-card__footer {
+	font-size: 8px;
+	letter-spacing: 0.08em;
+	text-align: center;
+	color: var(--phosphor);
+}
+
+/* Mensajes de la tienda (compra, oro insuficiente...): aparecen y se desvanecen */
+.shop-status {
+	font-family: var(--font-term);
+	font-size: 12px;
+	white-space: nowrap;
+	color: var(--phosphor);
+	text-shadow: 0 0 2px #17121b, 0 0 4px #17121b, 1px 1px 0 #17121b;
+	opacity: 0;
+}
+
+.shop-status--show {
+	animation: shop-status-fade 1.4s ease-out forwards;
+}
+
+@keyframes shop-status-fade {
+	0%, 64% { opacity: 1; }
+	100% { opacity: 0; }
+}
+
+/* ---------- Pantalla final y créditos (DOMElement de Phaser) ----------
+   Mismo estilo que los paneles y la terminal de la página. Las medidas están en píxeles
+   del juego (854x480): Phaser escala el contenedor con el canvas */
+.end-panel {
+	--accent: var(--phosphor);
+	position: relative;
+	width: 560px;
+	font-family: var(--font-display);
+	color: var(--ice);
+	background:
+		repeating-linear-gradient(to bottom, transparent 0 3px, rgba(255, 255, 255, 0.02) 3px 4px),
+		linear-gradient(180deg, rgba(10, 15, 31, 0.95), rgba(7, 10, 22, 0.95));
+	border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+	box-shadow: inset 0 0 30px color-mix(in srgb, var(--accent) 10%, transparent);
+	clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px),
+		calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+	animation: end-panel-in 0.5s steps(6, end) both;
+}
+
+.end-panel--credits {
+	--accent: var(--magenta);
+	width: 520px;
+}
+
+/* Derrota: el mismo panel que la victoria, pero en rojo de error */
+.end-panel--defeat {
+	--accent: var(--error);
+}
+
+.end-panel--defeat .end-panel__bar {
+	color: var(--error);
+}
+
+.end-panel--defeat .end-line b {
+	color: var(--error);
+}
+
+.end-panel--defeat .end-stat {
+	border-color: rgba(228, 32, 77, 0.4);
+	background: rgba(228, 32, 77, 0.06);
+}
+
+.end-panel--defeat .end-stat span {
+	color: var(--magenta);
+}
+
+.end-panel--defeat .end-stat b {
+	color: var(--ice);
+	text-shadow: 0 0 8px rgba(228, 32, 77, 0.5);
+}
+
+.end-panel--defeat .end-button--main {
+	color: var(--error);
+	border-color: var(--error);
+}
+
+/* Esquina inferior derecha de HUD, como en los paneles */
+.end-panel::after {
+	content: "";
+	position: absolute;
+	right: 5px;
+	bottom: 5px;
+	width: 10px;
+	height: 10px;
+	border-right: 2px solid var(--accent);
+	border-bottom: 2px solid var(--accent);
+	opacity: 0.6;
+}
+
+/* Barra de la ventana de terminal: tres luces y el comando */
+.end-panel__bar {
+	position: relative;
+	padding: 5px 12px 5px 46px;
+	font-family: var(--font-term);
+	font-size: 10px;
+	color: var(--phosphor);
+	background: rgba(0, 0, 0, 0.35);
+	border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.end-panel__bar::before {
+	content: "";
+	position: absolute;
+	left: 12px;
+	top: 50%;
+	width: 6px;
+	height: 6px;
+	margin-top: -3px;
+	border-radius: 50%;
+	background: var(--error);
+	box-shadow: 10px 0 0 #f5b83d, 20px 0 0 var(--phosphor);
+}
+
+/* Línea de neón bajo la barra */
+.end-panel__bar::after {
+	content: "";
+	position: absolute;
+	left: 10px;
+	bottom: -1px;
+	width: 45%;
+	height: 2px;
+	background: linear-gradient(90deg, var(--accent), transparent);
+	box-shadow: 0 0 8px var(--accent);
+}
+
+.end-panel__body {
+	padding: 14px 22px 16px;
+}
+
+/* Las líneas aparecen una detrás de otra, como una terminal escribiendo */
+.end-reveal {
+	animation: end-reveal 0.35s steps(4, end) both;
+	animation-delay: calc(0.35s + var(--i) * 0.22s);
+}
+
+.end-line {
+	margin: 0;
+	font-family: var(--font-term);
+	font-size: 10px;
+	color: var(--muted);
+}
+
+.end-line b {
+	color: var(--phosphor);
+	font-weight: 400;
+}
+
+/* Título con el mismo glitch que el "404" de la página */
+.end-title {
+	position: relative;
+	margin: 4px 0 6px;
+	font-size: 30px;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: 0.08em;
+	color: #fff;
+	text-shadow: var(--rgb-split), 0 0 16px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.end-title::before,
+.end-title::after {
+	content: attr(data-text);
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	clip-path: inset(0 0 100% 0);
+	pointer-events: none;
+}
+
+.end-title::before {
+	color: var(--cyan);
+	animation: glitch-burst 4.5s steps(1, end) 1s infinite;
+}
+
+.end-title::after {
+	color: var(--error);
+	animation: glitch-burst 4.5s steps(1, end) 1.15s infinite;
+}
+
+.end-text {
+	margin: 0 0 12px;
+	font-size: 11px;
+	line-height: 1.5;
+	color: var(--ice);
+}
+
+.end-text strong {
+	color: var(--error);
+	text-shadow: 0 0 8px rgba(228, 32, 77, 0.5);
+}
+
+/* Resumen de la partida: cuatro casillas de HUD */
+.end-stats {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 8px;
+	margin-bottom: 10px;
+}
+
+.end-stat {
+	padding: 6px 8px;
+	border: 1px solid rgba(25, 227, 255, 0.35);
+	background: rgba(25, 227, 255, 0.05);
+}
+
+.end-stat span {
+	display: block;
+	font-family: var(--font-term);
+	font-size: 8px;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--cyan);
+}
+
+.end-stat b {
+	font-family: var(--font-term);
+	font-size: 17px;
+	font-weight: 400;
+	color: var(--phosphor);
+	text-shadow: 0 0 8px rgba(93, 255, 58, 0.45);
+}
+
+/* Listas como salida de terminal (">" delante) */
+.end-list,
+.credits-block ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-family: var(--font-term);
+	font-size: 11px;
+}
+
+.end-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 18px;
+	margin-bottom: 14px;
+}
+
+.end-list li::before,
+.credits-block li::before {
+	content: "> ";
+	color: var(--accent);
+}
+
+.end-list li span {
+	color: var(--magenta);
+}
+
+/* Botones */
+.end-buttons {
+	display: flex;
+	gap: 10px;
+}
+
+.end-button {
+	flex: 1;
+	padding: 7px 10px;
+	font-family: var(--font-display);
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--ice);
+	background: rgba(10, 15, 31, 0.9);
+	border: 1px solid rgba(167, 159, 184, 0.45);
+	clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+	cursor: pointer;
+	transition: color 0.12s, border-color 0.12s, background 0.12s, transform 0.12s;
+}
+
+.end-button--main {
+	color: var(--phosphor);
+	border-color: var(--phosphor);
+}
+
+.end-button:hover,
+.end-button:focus-visible {
+	outline: none;
+	color: #fff;
+	border-color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 18%, rgba(10, 15, 31, 0.9));
+	text-shadow: var(--rgb-split);
+	transform: translateY(-1px);
+}
+
+.end-button kbd,
+.end-hint kbd {
+	margin-left: 6px;
+	min-width: 0;
+	padding: 0 4px;
+	font-size: 8px;
+	border-bottom-width: 2px;
+	border-radius: 2px;
+	vertical-align: 1px;
+}
+
+/* ---- Créditos ---- */
+.credits-roll {
+	position: relative;
+	height: 330px;
+	overflow: hidden;
+	/* Los créditos se desvanecen arriba y abajo de la ventana */
+	mask-image: linear-gradient(180deg, transparent 0, #000 14%, #000 86%, transparent 100%);
+}
+
+.credits-roll__track {
+	padding: 0 22px;
+	text-align: center;
+	will-change: transform;
+}
+
+.credits-roll .end-title {
+	margin: 0 0 26px;
+	font-size: 26px;
+}
+
+.credits-block {
+	margin-bottom: 22px;
+}
+
+.credits-block h2 {
+	margin: 0 0 6px;
+	font-size: 12px;
+	font-weight: 800;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: var(--magenta);
+	text-shadow: 0 0 10px rgba(238, 61, 132, 0.45);
+}
+
+.credits-block h2::before {
+	content: "// ";
+	font-family: var(--font-term);
+	font-weight: 400;
+	color: var(--muted);
+	text-shadow: none;
+}
+
+.credits-block li {
+	padding: 1px 0;
+	font-size: 13px;
+	color: var(--ice);
+}
+
+.credits-end {
+	margin: 40px 0 0;
+	font-family: var(--font-term);
+	font-size: 14px;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--phosphor);
+	text-shadow: 0 0 8px rgba(93, 255, 58, 0.5);
+}
+
+.credits-cursor {
+	animation: cursor 1s steps(1) infinite;
+}
+
+.end-buttons--credits {
+	align-items: center;
+	padding: 10px 22px 14px;
+	border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.end-buttons--credits .end-button {
+	flex: 0 0 auto;
+	margin-left: auto;
+}
+
+.end-hint {
+	font-family: var(--font-term);
+	font-size: 9px;
+	color: var(--muted);
+}
+
+@keyframes end-panel-in {
+	0% { opacity: 0; transform: scaleY(0.04); }
+	60% { opacity: 1; transform: scaleY(1.03); }
+	100% { opacity: 1; transform: none; }
+}
+
+@keyframes end-reveal {
+	0% { opacity: 0; transform: translateX(-6px); }
+	100% { opacity: 1; transform: none; }
+}
+
 /* ---------- Botón de pantalla completa ---------- */
 .fullscreen-btn {
 	position: absolute;
