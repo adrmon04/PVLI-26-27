@@ -280,7 +280,7 @@ El jugador puede conseguir dos tipos de armas, una de cuerpo a cuerpo y otra a d
 
 | Nombre | Descripción | Métricas |
 |---|---|---|
-| USB de comandos (pistola) | Arma ligera que dispara "comandos" de forma rápida pero con un daño reducido por impacto, en la dirección hacia la que apunta el jugador. Ideal para mantener presión constante a corta-media distancia. | 20 de daño · 1,5 ataques/s · alcance 150 · proyectil 300 · atraviesa 2 enemigos |
+| USB de comandos (pistola) | Arma ligera que dispara "comandos" de forma rápida pero con un daño reducido por impacto, en la dirección hacia la que apunta el jugador. Ideal para mantener presión constante a corta-media distancia. | 20 de daño · 2,1 ataques/s · alcance 150 · proyectil 300 · atraviesa 2 enemigos |
 | Impresora portátil (fusil de asalto) | Arma que dispara ráfagas de hojas afiladas con un daño moderado por impacto y una cadencia de disparo intermedia, en la dirección hacia la que apunta el jugador. Ofrece un equilibrio entre daño y frecuencia de ataque. | 25 de daño · 2 ataques/s · ráfaga de 3 · alcance 150 · proyectil 200 |
 | Router/antena Wi-Fi (escopeta) | Arma de disparo lento que lanza cinco "paquetes de datos" en abanico, separados unos 7°. Cerca del enemigo impactan casi todos; de lejos se abren y pueden alcanzar a varios enemigos a la vez. | 5 × 20 de daño · 0,5 ataques/s · alcance 175 · proyectil 200 |
 
